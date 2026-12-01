@@ -1,8 +1,7 @@
 import { Request, Response } from 'express';
-import { loginUser } from '../services/auth.service';
 import { UserRole } from '../models/User';
 import { ApiError } from '../utils/ApiError';
-import { getMe, loginUser } from '../services/auth.service';
+import { changePassword, getMe, loginUser } from '../services/auth.service';
 
 const portals: UserRole[] = ['principal', 'teacher', 'student'];
 
@@ -23,3 +22,16 @@ export const me = async (req: Request, res: Response): Promise<void> => {
   const user = await getMe(req.user.userId);
   res.json({ user });
 };
+
+export const changePasswordHandler = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
+  const { currentPassword, newPassword } = req.body ?? {};
+  if (typeof currentPassword !== 'string' || typeof newPassword !== 'string') {
+    throw new ApiError(400, 'currentPassword and newPassword are required');
+  }
+
+  await changePassword(req.user.userId, currentPassword, newPassword);
+  res.json({ message: 'Password changed successfully' });
+};
+
