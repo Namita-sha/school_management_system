@@ -13,9 +13,17 @@ export const loginUser = async (uid: string, password: string, portal: UserRole)
     throw new ApiError(401, 'Invalid credentials');
   }
 
+
   const token = jwt.sign({ userId: user.id, role: user.role }, env.jwtSecret, {
     expiresIn: '15m',
   });
 
   return { token, user: { id: user.id, uid: user.uid, role: user.role } };
+};
+
+//It finds the person by ID, and if they're gone, says 401. It returns only the safe fields.
+export const getMe = async (userId: string) => {
+  const user = await User.findById(userId);
+  if (!user) throw new ApiError(401, 'Authentication required');
+  return { id: user.id, uid: user.uid, role: user.role };
 };
