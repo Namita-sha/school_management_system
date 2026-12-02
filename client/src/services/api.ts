@@ -13,15 +13,16 @@ api.interceptors.request.use((config) => { //intercepto a fxn that runs before t
 });
 
 api.interceptors.response.use(
-    (response) => response,
-    (error) => {    
-        const isLoginCall = error.config.url.includes('/auth/login');
-        if(error.response.status === 401 && !isLoginCall){
-            localStorage.removeItem(TOKEN_KEY); //remove token and go to /
-            window.location.href = '/';
-        }
-        return Promise.reject(error); //so the page that made call can still react
+  (response) => response,
+  (error) => {
+    const url: string = error.config?.url ?? '';
+    const isCredentialCall = url.includes('/auth/login') || url.includes('/auth/change-password');
+    if (error.response?.status === 401 && !isCredentialCall) {
+      localStorage.removeItem(TOKEN_KEY); // remove token and go to /
+      window.location.href = '/';
     }
+    return Promise.reject(error); // so the page that made the call can still react
+  }
 );
 
 export default api;
