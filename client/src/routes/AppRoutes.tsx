@@ -3,6 +3,12 @@ import HomePage from "../pages/HomePage";
 import LoginPage from "../pages/LoginPage";
 import NotFoundPage from "../pages/NotFoundPage";
 import ChangePasswordPage from "../pages/ChangePasswordPage";
+import PrincipalDashboard from '../pages/PrincipalDashboard';
+import TeacherDashboard from '../pages/TeacherDashboard';
+import StudentDashboard from '../pages/StudentDashboard';
+import PortalLayout from '../components/PortalLayout';
+import ProtectedRoute from './ProtectedRoute';
+
 
 export default function AppRoutes() {
   return (
@@ -10,6 +16,24 @@ export default function AppRoutes() {
       <Route path="/" element={<HomePage />} />
       <Route path="/login/:portal" element={<LoginPage />} />
       <Route path="/change-password" element={<ChangePasswordPage />} />
+
+       <Route element={<ProtectedRoute allowedRole="principal" />}>
+        <Route element={<PortalLayout />}>
+          <Route path="/principal" element={<PrincipalDashboard />} />
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRole="teacher" />}>
+        <Route element={<PortalLayout />}>
+          <Route path="/teacher" element={<TeacherDashboard />} />
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRole="student" />}>
+        <Route element={<PortalLayout />}>
+          <Route path="/student" element={<StudentDashboard />} />
+        </Route>
+      </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
