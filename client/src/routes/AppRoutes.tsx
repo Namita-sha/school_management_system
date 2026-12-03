@@ -8,6 +8,7 @@ import TeacherDashboard from '../pages/TeacherDashboard';
 import StudentDashboard from '../pages/StudentDashboard';
 import PortalLayout from '../components/PortalLayout';
 import ProtectedRoute from './ProtectedRoute';
+import TeachersPage from '../pages/TeachersPage';
 
 
 export default function AppRoutes() {
@@ -20,6 +21,7 @@ export default function AppRoutes() {
        <Route element={<ProtectedRoute allowedRole="principal" />}>
         <Route element={<PortalLayout />}>
           <Route path="/principal" element={<PrincipalDashboard />} />
+          <Route path="/principal/teachers" element={<TeachersPage />} />
         </Route>
       </Route>
 

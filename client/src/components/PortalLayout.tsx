@@ -1,10 +1,11 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, LogOut } from 'lucide-react';
+import { LayoutDashboard, LogOut, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import type { Role } from '../types/auth';
 
 const menus: Record<Role, { to: string; label: string; icon: typeof LayoutDashboard }[]> = {
-  principal: [{ to: '/principal', label: 'Dashboard', icon: LayoutDashboard }],
+  principal: [{ to: '/principal', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/principal/teachers', label: 'Teachers', icon: Users },],
   teacher: [{ to: '/teacher', label: 'Dashboard', icon: LayoutDashboard }],
   student: [{ to: '/student', label: 'Dashboard', icon: LayoutDashboard }],
 };
@@ -37,10 +38,9 @@ export default function PortalLayout() {
               to={to}
               end
               className={({ isActive }) =>
-                `flex items-center gap-3 border-l-4 px-5 py-2.5 text-sm ${
-                  isActive
-                    ? 'border-accent bg-brand-dark text-white'
-                    : 'border-transparent text-white/70 hover:bg-brand-dark'
+                `flex items-center gap-3 border-l-4 px-5 py-2.5 text-sm ${isActive
+                  ? 'border-accent bg-brand-dark text-white'
+                  : 'border-transparent text-white/70 hover:bg-brand-dark'
                 }`
               }
             >
@@ -67,7 +67,7 @@ export default function PortalLayout() {
         </header>
 
         <main className="flex-1 p-6">
-          <Outlet /> //where dashboard will appear
+          <Outlet /> 
         </main>
       </div>
     </div>
