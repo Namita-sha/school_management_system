@@ -17,11 +17,11 @@ app.get('/api/health', (_req: Request, res: Response) => {
 });
 
 
-// app.use('/api/auth', authRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/teachers',teacherRoutes);
 
 app.use(errorHandler);
 
-app.use('/api/teachers',teacherRoutes);
+
 
 export default app;

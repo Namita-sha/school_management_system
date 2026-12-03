@@ -61,7 +61,8 @@ const TEACHER_SORT_FIELDS = ['name', 'employeeId', 'department', 'createdAt'];
 export const listTeachers = async (query: Record<string, unknown>) => {
   const options = parsePageQuery(query, TEACHER_SORT_FIELDS);
 
-  const filter: Record<string, unknown> = { isDeleted: false };
+  const showRemoved = query.removed === 'true';
+const filter: Record<string, unknown> = { isDeleted: showRemoved };
 
   if (options.search) {
     const regex = new RegExp(escapeRegex(options.search), 'i');
