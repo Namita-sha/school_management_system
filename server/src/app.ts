@@ -3,6 +3,7 @@ import cors from 'cors';
 //import {ApiError} from './utils/ApiError';
 import authRoutes from './routes/auth.routes';
 import { errorHandler } from './middleware/errorHandler';
+import teacherRoutes from './routes/teacher.routes';
 
 const app: Application = express();
 
@@ -20,5 +21,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
 app.use('/api/auth', authRoutes);
 
 app.use(errorHandler);
+
+app.use('/api/teachers',teacherRoutes);
 
 export default app;
