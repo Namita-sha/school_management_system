@@ -7,6 +7,7 @@ import {
   setTeacherActive,
   softDeleteTeacher,
   restoreTeacher,
+  permanentDeleteTeacher,
   UpdateTeacherInput,
 } from '../services/teacher.service';
 
@@ -77,4 +78,9 @@ export const remove = async (req: Request, res: Response): Promise<void> => {
 export const restore = async (req: Request, res: Response): Promise<void> => {
   const result = await restoreTeacher(String(req.params.id));
   res.json({ message: 'Teacher restored', ...result });
+};
+
+export const removePermanently = async (req: Request, res: Response): Promise<void> => {
+  await permanentDeleteTeacher(String(req.params.id));
+  res.json({ message: 'Teacher permanently deleted' });
 };

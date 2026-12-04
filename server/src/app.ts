@@ -5,7 +5,7 @@ import authRoutes from './routes/auth.routes';
 import { errorHandler } from './middleware/errorHandler';
 import teacherRoutes from './routes/teacher.routes';
 import admissionRoutes from './routes/admission.routes';
-
+import studentRoutes from './routes/student.routes';
 const app: Application = express();
 
 //order matters for middleware so cors then json then routes then error handler
@@ -21,6 +21,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/teachers', teacherRoutes);
 app.use('/api/admissions', admissionRoutes);
+app.use('/api/students', studentRoutes);
 app.use(errorHandler);
 
 export default app;

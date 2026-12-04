@@ -134,3 +134,21 @@ export const restoreTeacher = async (id: string) => {
   await User.findByIdAndUpdate(teacher.user, { isActive: true });
   return { id: teacher.id };
 };
+
+export const permanentDeleteTeacher = async (id: string) => {
+  const teacher = await findTeacherOrFail(id, true);
+
+  if (!teacher.isDeleted) {
+    throw new ApiError(409, 'Remove the teacher first, then delete permanently');
+  }
+
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      await Teacher.deleteOne({ _id: teacher._id }, { session });
+      await User.deleteOne({ _id: teacher.user }, { session });
+    });
+  } finally {
+    await session.endSession();
+  }
+};
