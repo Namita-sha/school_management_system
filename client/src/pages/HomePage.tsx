@@ -3,9 +3,8 @@ import { school } from '../config/school';
 
 const highlights = [
   { value: '1 to 12', label: 'Classes' },
-  { value: '3', label: 'Role-based portals' },
   { value: 'Online', label: 'Admissions' },
-  { value: 'Daily', label: 'Attendance tracking' },
+  
 ];
 
 const steps = [
@@ -62,8 +61,7 @@ export default function HomePage() {
         <h2 className="font-serif text-3xl text-brand">About our school</h2>
         <p className="mt-4 text-muted">
           {school.name} provides schooling from {school.classes.toLowerCase()}, with a focus on steady learning and
-          good habits. Our management portal lets the school office, teachers and students handle attendance, marks and
-          leave in one place.
+          good habits.
         </p>
       </section>
 

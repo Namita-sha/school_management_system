@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { FiEdit2, FiPause, FiPlay, FiTrash2, FiRotateCcw } from 'react-icons/fi';
 import StatusBadge from '../components/StatusBadge';
+import IconButton from '../components/IconButton';
 import { getTeachers, setTeacherActive, removeTeacher, restoreTeacher } from '../services/teacherApi';
 import type { Teacher } from '../types/teacher';
 import AddTeacherForm from '../components/AddTeacherForm';
@@ -171,7 +173,7 @@ export default function TeachersPage() {
                   <th className="px-4 py-3">Department</th>
                   <th className="px-4 py-3">Phone</th>
                   <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Action</th>
+                  <th className="px-4 py-3">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -192,38 +194,39 @@ export default function TeachersPage() {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      {view === 'removed' ? (
-                        <button
-                          onClick={() => handleRestore(t)}
-                          className="rounded-lg border border-line px-3 py-1 text-xs hover:bg-page"
-                        >
-                          Restore
-                        </button>
-                      ) : (
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => {
-                              setShowForm(false);
-                              setEditingTeacher(t);
-                            }}
-                            className="rounded-lg border border-line px-3 py-1 text-xs hover:bg-page"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            onClick={() => handleToggleActive(t)}
-                            className="rounded-lg border border-line px-3 py-1 text-xs hover:bg-page"
-                          >
-                            {t.user.isActive ? 'Suspend' : 'Reactivate'}
-                          </button>
-                          <button
-                            onClick={() => handleRemove(t)}
-                            className="rounded-lg border border-red-200 px-3 py-1 text-xs text-red-700 hover:bg-red-50"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      )}
+                      <div className="flex gap-1">
+                        {view === 'removed' ? (
+                          <IconButton
+                            icon={<FiRotateCcw />}
+                            label="Restore"
+                            tone="success"
+                            onClick={() => handleRestore(t)}
+                          />
+                        ) : (
+                          <>
+                            <IconButton
+                              icon={<FiEdit2 />}
+                              label="Edit"
+                              onClick={() => {
+                                setShowForm(false);
+                                setEditingTeacher(t);
+                              }}
+                            />
+                            <IconButton
+                              icon={t.user.isActive ? <FiPause /> : <FiPlay />}
+                              label={t.user.isActive ? 'Suspend' : 'Reactivate'}
+                              tone={t.user.isActive ? 'warning' : 'success'}
+                              onClick={() => handleToggleActive(t)}
+                            />
+                            <IconButton
+                              icon={<FiTrash2 />}
+                              label="Remove"
+                              tone="danger"
+                              onClick={() => handleRemove(t)}
+                            />
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
