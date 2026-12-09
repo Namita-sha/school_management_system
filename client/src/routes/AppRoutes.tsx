@@ -13,6 +13,7 @@ import AdmissionFormPage from '../pages/AdmissionFormPage';
 import PublicLayout from '../components/PublicLayout';
 import PortalSelectPage from '../pages/PortalSelectPage';
 import AdmissionsPage from '../pages/AdmissionsPage';
+import StudentsPage from '../pages/StudentsPage';
 
 export default function AppRoutes() {
   return (
@@ -29,8 +30,8 @@ export default function AppRoutes() {
         <Route element={<PortalLayout />}>
           <Route path="/principal" element={<PrincipalDashboard />} />
           <Route path="/principal/teachers" element={<TeachersPage />} />
-          <Route path="/principal/teachers" element={<TeachersPage />} />
-<Route path="/principal/admissions" element={<AdmissionsPage />} />
+          <Route path="/principal/admissions" element={<AdmissionsPage />} />
+          <Route path="/principal/students" element={<StudentsPage />} />
         </Route>
       </Route>
 

@@ -25,29 +25,26 @@ const steps = [
 export default function HomePage() {
   return (
     <div>
-      <section className="bg-brand text-white">
-        <div className="mx-auto max-w-6xl px-4 py-16 text-center md:py-24">
-          <h1 className="font-serif text-4xl md:text-5xl">{school.name}</h1>
-          <p className="mt-4 text-lg text-white/80">{school.tagline}</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-4">
-            <Link
-              to="/admission"
-              className="rounded-lg bg-accent px-6 py-3 font-medium text-brand-dark"
-            >
-              Apply for admission
-            </Link>
-            <Link
-              to="/login"
-              className="rounded-lg border border-white/60 px-6 py-3 font-medium text-white hover:bg-white/10"
-            >
-              Login
-            </Link>
-          </div>
-        </div>
-      </section>
+      <section className="bg-brand-soft">
+  <div className="mx-auto max-w-6xl px-4 py-16 text-center md:py-24">
+    <h1 className="font-serif text-4xl text-brand md:text-5xl">{school.name}</h1>
+    <p className="mt-4 text-lg text-muted">{school.tagline}</p>
+    <div className="mt-8 flex flex-wrap justify-center gap-4">
+      <Link to="/admission" className="rounded-lg bg-accent px-6 py-3 font-medium text-brand-dark">
+        Apply for admission
+      </Link>
+      <Link
+        to="/login"
+        className="rounded-lg border border-brand/40 px-6 py-3 font-medium text-brand hover:bg-white/60"
+      >
+        Login
+      </Link>
+    </div>
+  </div>
+</section>
 
       <section className="border-b border-line bg-white">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-6 px-4 py-8 text-center md:grid-cols-4">
+        <div className="mx-auto grid max-w-xl grid-cols-2 gap-6 px-4 py-8 text-center">
           {highlights.map((item) => (
             <div key={item.label}>
               <p className="font-serif text-2xl text-brand">{item.value}</p>
