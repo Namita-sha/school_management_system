@@ -9,19 +9,29 @@ import StudentDashboard from '../pages/StudentDashboard';
 import PortalLayout from '../components/PortalLayout';
 import ProtectedRoute from './ProtectedRoute';
 import TeachersPage from '../pages/TeachersPage';
-
+import AdmissionFormPage from '../pages/AdmissionFormPage';
+import PublicLayout from '../components/PublicLayout';
+import PortalSelectPage from '../pages/PortalSelectPage';
+import AdmissionsPage from '../pages/AdmissionsPage';
+import StudentsPage from '../pages/StudentsPage';
 
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/login/:portal" element={<LoginPage />} />
-      <Route path="/change-password" element={<ChangePasswordPage />} />
+     <Route element={<PublicLayout />}>
+  <Route path="/" element={<HomePage />} />
+  <Route path="/admission" element={<AdmissionFormPage />} />
+  <Route path="/login" element={<PortalSelectPage />} />
+</Route>
 
+<Route path="/login/:portal" element={<LoginPage />} />
+<Route path="/change-password" element={<ChangePasswordPage />} />
        <Route element={<ProtectedRoute allowedRole="principal" />}>
         <Route element={<PortalLayout />}>
           <Route path="/principal" element={<PrincipalDashboard />} />
           <Route path="/principal/teachers" element={<TeachersPage />} />
+          <Route path="/principal/admissions" element={<AdmissionsPage />} />
+          <Route path="/principal/students" element={<StudentsPage />} />
         </Route>
       </Route>
 

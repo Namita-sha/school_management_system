@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { FiEdit2, FiPause, FiPlay, FiTrash2, FiRotateCcw, FiXCircle } from 'react-icons/fi';
 import StatusBadge from '../components/StatusBadge';
-import { getTeachers, setTeacherActive, removeTeacher, restoreTeacher } from '../services/teacherApi';
+import IconButton from '../components/IconButton';
+import { getTeachers, setTeacherActive, removeTeacher, restoreTeacher, permanentDeleteTeacher } from '../services/teacherApi';
 import type { Teacher } from '../types/teacher';
 import AddTeacherForm from '../components/AddTeacherForm';
 import EditTeacherForm from '../components/EditTeacherForm';
@@ -87,9 +89,24 @@ export default function TeachersPage() {
     }
   };
 
+  const handlePermanentDelete = async (teacher: Teacher) => {
+    if (
+      !window.confirm(
+        `Permanently delete ${teacher.name}? This erases the teacher and their login for good and cannot be undone.`
+      )
+    )
+      return;
+    setActionError('');
+    try {
+      await permanentDeleteTeacher(teacher._id);
+      setReloadKey(reloadKey + 1);
+    } catch {
+      setActionError('Could not delete teacher permanently');
+    }
+  };
+
   const tabClass = (tab: View) =>
-    `border-b-2 px-4 py-2 text-sm ${
-      view === tab ? 'border-accent font-medium text-brand' : 'border-transparent text-muted'
+    `border-b-2 px-4 py-2 text-sm ${view === tab ? 'border-accent font-medium text-brand' : 'border-transparent text-muted'
     }`;
 
   return (
@@ -171,7 +188,7 @@ export default function TeachersPage() {
                   <th className="px-4 py-3">Department</th>
                   <th className="px-4 py-3">Phone</th>
                   <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Action</th>
+                  <th className="px-4 py-3">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -192,76 +209,86 @@ export default function TeachersPage() {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      {view === 'removed' ? (
-                        <button
-                          onClick={() => handleRestore(t)}
-                          className="rounded-lg border border-line px-3 py-1 text-xs hover:bg-page"
-                        >
-                          Restore
-                        </button>
+                      <div className="flex gap-1">
+                        {view === 'removed' ? (
+                          <>
+                          <IconButton
+                            icon={<FiRotateCcw />}
+                            label="Restore"
+                            tone="success"
+                            onClick={() => handleRestore(t)}
+                          />
+                          <IconButton
+                          icon={<FiXCircle />}
+                          label="Delete permanently"
+                          tone="danger"
+                          onClick={() => handlePermanentDelete(t)}
+                          />
+                        </>
                       ) : (
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => {
-                              setShowForm(false);
-                              setEditingTeacher(t);
-                            }}
-                            className="rounded-lg border border-line px-3 py-1 text-xs hover:bg-page"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            onClick={() => handleToggleActive(t)}
-                            className="rounded-lg border border-line px-3 py-1 text-xs hover:bg-page"
-                          >
-                            {t.user.isActive ? 'Suspend' : 'Reactivate'}
-                          </button>
-                          <button
-                            onClick={() => handleRemove(t)}
-                            className="rounded-lg border border-red-200 px-3 py-1 text-xs text-red-700 hover:bg-red-50"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      )}
-                    </td>
+                      <>
+                        <IconButton
+                          icon={<FiEdit2 />}
+                          label="Edit"
+                          onClick={() => {
+                            setShowForm(false);
+                            setEditingTeacher(t);
+                          }}
+                        />
+                        <IconButton
+                          icon={t.user.isActive ? <FiPause /> : <FiPlay />}
+                          label={t.user.isActive ? 'Suspend' : 'Reactivate'}
+                          tone={t.user.isActive ? 'warning' : 'success'}
+                          onClick={() => handleToggleActive(t)}
+                        />
+                        <IconButton
+                          icon={<FiTrash2 />}
+                          label="Remove"
+                          tone="danger"
+                          onClick={() => handleRemove(t)}
+                        />
+                      </>
+                        )}
+                    </div>
+                  </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+            </tbody>
+          </table>
+        </div>
 
-          {teachers.length === 0 && (
-            <p className="mt-4 text-muted">
-              {view === 'removed' ? 'No removed teachers.' : 'No teachers found.'}
-            </p>
-          )}
-
-          {/* the pagination bar */}
-          <div className="mt-4 flex items-center justify-between text-sm text-muted">
-            <span>{total} teachers</span>
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => setPage(page - 1)}
-                disabled={page <= 1}
-                className="rounded-lg border border-line bg-white px-3 py-1.5 disabled:opacity-40"
-              >
-                Previous
-              </button>
-              <span>
-                Page {page} of {totalPages}
-              </span>
-              <button
-                onClick={() => setPage(page + 1)}
-                disabled={page >= totalPages}
-                className="rounded-lg border border-line bg-white px-3 py-1.5 disabled:opacity-40"
-              >
-                Next
-              </button>
-            </div>
-          </div>
-        </>
+      {teachers.length === 0 && (
+        <p className="mt-4 text-muted">
+          {view === 'removed' ? 'No removed teachers.' : 'No teachers found.'}
+        </p>
       )}
-    </div>
+
+      {/* the pagination bar */}
+      <div className="mt-4 flex items-center justify-between text-sm text-muted">
+        <span>{total} teachers</span>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setPage(page - 1)}
+            disabled={page <= 1}
+            className="rounded-lg border border-line bg-white px-3 py-1.5 disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <span>
+            Page {page} of {totalPages}
+          </span>
+          <button
+            onClick={() => setPage(page + 1)}
+            disabled={page >= totalPages}
+            className="rounded-lg border border-line bg-white px-3 py-1.5 disabled:opacity-40"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    </>
+  )
+}
+    </div >
   );
 }

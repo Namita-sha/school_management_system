@@ -1,18 +1,17 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
-@theme{
-  --color-brand: #0B2A55;
-  --color-brand-dark: #071C3B;
-  --color-brand-soft:#E8EEF8;
+@theme {
+  --color-brand: #1E40AF;
+  --color-brand-dark: #1E3A8A;
+  --color-brand-soft: #DBEAFE;
 
-  --color-accent: #C9A227;
-  --color-accent-soft: #FBF4DC;
+  --color-accent: #93C5FD;
+  --color-accent-soft: #BFDBFE;
 
-  --color-page:#F4F6FA;
-  --color-line:#DDE3EC;
-  --color-ink:#1A2233;
-  --color-muted:#5B6577;
-  --color-muted:#5B6577;
+  --color-page: #F1F7FE;
+  --color-line: #D6E4F5;
+  --color-ink: #0F2A52;
+  --color-muted: #5B7090;
 
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: Georgia, "Times New Roman", serif;
