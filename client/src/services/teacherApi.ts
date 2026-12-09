@@ -54,3 +54,8 @@ export const restoreTeacher = async (id: string) => {
   const res = await api.patch(`/teachers/${id}/restore`);
   return res.data;
 };
+
+export const permanentDeleteTeacher = async (id: string) => {
+  const res = await api.delete(`/teachers/${id}/permanent`);
+  return res.data;
+};

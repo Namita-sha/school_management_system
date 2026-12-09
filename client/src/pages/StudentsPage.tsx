@@ -1,36 +1,44 @@
-import { useEffect, useState } from 'react';
-import { FiEdit2, FiPause, FiPlay, FiTrash2, FiRotateCcw } from 'react-icons/fi';
-import StatusBadge from '../components/StatusBadge';
-import IconButton from '../components/IconButton';
-import EditStudentForm from '../components/EditStudentForm';
+import { useEffect, useState } from "react";
+import {
+  FiEdit2,
+  FiPause,
+  FiPlay,
+  FiTrash2,
+  FiRotateCcw,
+  FiXCircle,
+} from "react-icons/fi";
+import StatusBadge from "../components/StatusBadge";
+import IconButton from "../components/IconButton";
+import EditStudentForm from "../components/EditStudentForm";
 import {
   getStudents,
   getClasses,
   setStudentActive,
   removeStudent,
   restoreStudent,
-} from '../services/studentApi';
-import type { Student } from '../types/student';
-import type { SchoolClass } from '../types/schoolClass';
+  permanentDeleteStudent,
+} from "../services/studentApi";
+import type { Student } from "../types/student";
+import type { SchoolClass } from "../types/schoolClass";
 
 const PAGE_SIZE = 10;
 
-type View = 'active' | 'removed';
+type View = "active" | "removed";
 
 export default function StudentsPage() {
   const [students, setStudents] = useState<Student[]>([]);
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
-  const [search, setSearch] = useState('');
-  const [classFilter, setClassFilter] = useState('');
+  const [search, setSearch] = useState("");
+  const [classFilter, setClassFilter] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
-  const [actionError, setActionError] = useState('');
+  const [actionError, setActionError] = useState("");
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
-  const [view, setView] = useState<View>('active');
+  const [view, setView] = useState<View>("active");
 
   useEffect(() => {
     const loadClasses = async () => {
@@ -46,20 +54,20 @@ export default function StudentsPage() {
   useEffect(() => {
     const load = async () => {
       setLoading(true);
-      setError('');
+      setError("");
       try {
         const result = await getStudents({
           page,
           limit: PAGE_SIZE,
           search,
           schoolClass: classFilter,
-          removed: view === 'removed',
+          removed: view === "removed",
         });
         setStudents(result.data);
         setTotalPages(Math.max(result.totalPages, 1));
         setTotal(result.total);
       } catch {
-        setError('Could not load students');
+        setError("Could not load students");
       } finally {
         setLoading(false);
       }
@@ -70,47 +78,65 @@ export default function StudentsPage() {
   const switchView = (next: View) => {
     setView(next);
     setPage(1);
-    setSearch('');
-    setClassFilter('');
+    setSearch("");
+    setClassFilter("");
     setEditingStudent(null);
-    setActionError('');
+    setActionError("");
   };
 
   const handleToggleActive = async (student: Student) => {
-    setActionError('');
+    setActionError("");
     try {
       await setStudentActive(student._id, !student.user.isActive);
       setReloadKey(reloadKey + 1);
     } catch {
-      setActionError('Could not update status');
+      setActionError("Could not update status");
     }
   };
 
   const handleRemove = async (student: Student) => {
     if (!window.confirm(`Remove ${student.name}?`)) return;
-    setActionError('');
+    setActionError("");
     try {
       await removeStudent(student._id);
       setEditingStudent(null);
       setReloadKey(reloadKey + 1);
     } catch {
-      setActionError('Could not remove student');
+      setActionError("Could not remove student");
     }
   };
 
   const handleRestore = async (student: Student) => {
-    setActionError('');
+    setActionError("");
     try {
       await restoreStudent(student._id);
       setReloadKey(reloadKey + 1);
     } catch {
-      setActionError('Could not restore student');
+      setActionError("Could not restore student");
+    }
+  };
+
+  const handlePermanentDelete = async (student: Student) => {
+    if (
+      !window.confirm(
+        `Permanently delete ${student.name}? This erases the student and their login for good and cannot be undone.`,
+      )
+    )
+      return;
+    setActionError("");
+    try {
+      await permanentDeleteStudent(student._id);
+      setReloadKey(reloadKey + 1);
+    } catch {
+      setActionError("Could not delete student permanently");
     }
   };
 
   const tabClass = (tab: View) =>
     `border-b-2 px-4 py-2 text-sm ${
-      view === tab ? 'border-accent font-medium text-brand' : 'border-transparent text-muted'
+      view === tab
+        ? "border-accent font-medium text-brand"
+        : "border-transparent text-muted"
     }`;
 
   return (
@@ -118,10 +144,16 @@ export default function StudentsPage() {
       <h1 className="font-serif text-2xl text-brand">Students</h1>
 
       <div className="mt-4 flex border-b border-line">
-        <button onClick={() => switchView('active')} className={tabClass('active')}>
+        <button
+          onClick={() => switchView("active")}
+          className={tabClass("active")}
+        >
           Active
         </button>
-        <button onClick={() => switchView('removed')} className={tabClass('removed')}>
+        <button
+          onClick={() => switchView("removed")}
+          className={tabClass("removed")}
+        >
           Removed
         </button>
       </div>
@@ -167,12 +199,16 @@ export default function StudentsPage() {
       </div>
 
       {loading && <p className="mt-4 text-muted">Loading...</p>}
-      {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
+      {error && (
+        <p className="mt-4 rounded-lg bg-red-50 p-3 text-red-700">{error}</p>
+      )}
 
       {!loading && !error && (
         <>
           {actionError && (
-            <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{actionError}</p>
+            <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+              {actionError}
+            </p>
           )}
 
           <div className="mt-4 overflow-x-auto rounded-lg border border-line bg-white">
@@ -197,24 +233,32 @@ export default function StudentsPage() {
                     <td className="px-4 py-3">{s.guardianName}</td>
                     <td className="px-4 py-3">{s.phone}</td>
                     <td className="px-4 py-3">
-                      {view === 'removed' ? (
+                      {view === "removed" ? (
                         <StatusBadge label="Removed" tone="grey" />
                       ) : (
                         <StatusBadge
-                          label={s.user.isActive ? 'Active' : 'Suspended'}
-                          tone={s.user.isActive ? 'green' : 'amber'}
+                          label={s.user.isActive ? "Active" : "Suspended"}
+                          tone={s.user.isActive ? "green" : "amber"}
                         />
                       )}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-1">
-                        {view === 'removed' ? (
-                          <IconButton
-                            icon={<FiRotateCcw />}
-                            label="Restore"
-                            tone="success"
-                            onClick={() => handleRestore(s)}
-                          />
+                        {view === "removed" ? (
+                          <>
+                            <IconButton
+                              icon={<FiRotateCcw />}
+                              label="Restore"
+                              tone="success"
+                              onClick={() => handleRestore(s)}
+                            />
+                            <IconButton
+                              icon={<FiXCircle />}
+                              label="Delete permanently"
+                              tone="danger"
+                              onClick={() => handlePermanentDelete(s)}
+                            />
+                          </>
                         ) : (
                           <>
                             <IconButton
@@ -224,8 +268,8 @@ export default function StudentsPage() {
                             />
                             <IconButton
                               icon={s.user.isActive ? <FiPause /> : <FiPlay />}
-                              label={s.user.isActive ? 'Suspend' : 'Reactivate'}
-                              tone={s.user.isActive ? 'warning' : 'success'}
+                              label={s.user.isActive ? "Suspend" : "Reactivate"}
+                              tone={s.user.isActive ? "warning" : "success"}
                               onClick={() => handleToggleActive(s)}
                             />
                             <IconButton
@@ -246,7 +290,9 @@ export default function StudentsPage() {
 
           {students.length === 0 && (
             <p className="mt-4 text-muted">
-              {view === 'removed' ? 'No removed students.' : 'No students found.'}
+              {view === "removed"
+                ? "No removed students."
+                : "No students found."}
             </p>
           )}
 

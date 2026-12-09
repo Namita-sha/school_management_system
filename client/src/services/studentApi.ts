@@ -49,3 +49,8 @@ export const getClasses = async (): Promise<SchoolClass[]> => {
   const res = await api.get<{ classes: SchoolClass[] }>('/classes');
   return res.data.classes;
 };
+
+export const permanentDeleteStudent = async (id: string) => {
+  const res = await api.delete(`/students/${id}/permanent`);
+  return res.data;
+};
