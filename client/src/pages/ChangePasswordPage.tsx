@@ -41,26 +41,28 @@ export default function ChangePasswordPage() {
     }
   };
 
-  const inputClass = 'w-full rounded-lg border border-line px-3 py-2 outline-none focus:border-brand';
+  const inputClass = 'w-full rounded-md border border-sky-bright/40 bg-white/40 px-3 py-2 outline-none focus:border-sky-main';
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+        <div className="relative flex min-h-screen items-center justify-center overflow-hidden p-4">
+      <img src="/images/login.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
+      <div className="absolute inset-0 bg-sky-deep/10" />
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-sm space-y-4 rounded-lg border border-line bg-white p-6 shadow-sm"
+        className="relative w-full max-w-sm space-y-4 rounded-xl border border-white/40 bg-white/30 p-8 shadow-lg backdrop-blur-sm"
       >
-        <h1 className="font-serif text-2xl text-brand">Change Password</h1>
+        <h1 className="font-display text-2xl text-sky-deep">Change Password</h1>
 
         <div>
-          <label className="mb-1 block text-sm text-muted">Current password</label>
+          <label className="mb-1 block text-sm text-black">Current password</label>
           <input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className={inputClass} />
         </div>
         <div>
-          <label className="mb-1 block text-sm text-muted">New password</label>
+          <label className="mb-1 block text-sm text-black">New password</label>
           <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={inputClass} />
         </div>
         <div>
-          <label className="mb-1 block text-sm text-muted">Confirm new password</label>
+          <label className="mb-1 block text-sm text-black">Confirm new password</label>
           <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={inputClass} />
         </div>
 
@@ -74,7 +76,7 @@ export default function ChangePasswordPage() {
         <button
           type="submit"
           disabled={submitting || success}
-          className="w-full rounded-lg bg-accent px-4 py-2 font-medium text-brand-dark disabled:opacity-60"
+          className="w-full rounded-md bg-sky-main px-4 py-2 font-medium text-white transition-colors hover:bg-sky-deep disabled:opacity-60"
         >
           {submitting ? 'Saving...' : 'Change password'}
         </button>

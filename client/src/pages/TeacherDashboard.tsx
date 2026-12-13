@@ -1,3 +1,13 @@
+import { CalendarCheck } from 'lucide-react';
+import DashboardHome from '../components/DashboardHome';
+
 export default function TeacherDashboard() {
-  return <h1 className="font-serif text-2xl text-brand">Teacher Dashboard</h1>;
+  return (
+    <DashboardHome
+      title="Teacher Dashboard"
+      links={[
+        { to: '/teacher/attendance', label: 'Mark Attendance', text: 'Take attendance for your class.', icon: CalendarCheck },
+      ]}
+    />
+  );
 }
