@@ -15,8 +15,8 @@ const emptyForm = {
 const today = new Date().toISOString().split('T')[0];
 
 const inputClass =
-  'w-full rounded-lg border border-line px-3 py-2 outline-none focus:border-brand';
-const labelClass = 'mb-1 block text-sm text-muted';
+  'w-full rounded-md border border-sky-bright/40 bg-white/60 px-3 py-2 outline-none focus:border-sky-main';
+const labelClass = 'mb-1 block text-sm text-ink';
 
 export default function AdmissionFormPage() {
   const [form, setForm] = useState(emptyForm);
@@ -49,9 +49,11 @@ export default function AdmissionFormPage() {
 
   if (submitted) {
     return (
-      <div className="flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md space-y-4 rounded-lg border border-line bg-white p-6 text-center shadow-sm">
-          <h1 className="font-serif text-2xl text-brand">Application received</h1>
+            <div className="relative flex items-center justify-center overflow-hidden px-4 py-12">
+        <img src="/images/login.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-sky-deep/10" />
+        <div className="relative w-full max-w-md space-y-4 rounded-xl border border-white/40 bg-white/60 p-8 text-center shadow-lg backdrop-blur-sm">
+          <h1 className="font-display text-2xl text-sky-deep">Application received</h1>
           <p className="text-sm text-muted">
             Thank you. The school office will review your application. If it is approved, you will be given the
             student's login details.
@@ -73,12 +75,14 @@ export default function AdmissionFormPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+      <div className="relative flex items-center justify-center overflow-hidden px-4 py-12">
+      <img src="/images/login.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
+      <div className="absolute inset-0 bg-sky-deep/10" />
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md space-y-4 rounded-lg border border-line bg-white p-6 shadow-sm"
+        className="relative w-full max-w-md space-y-4 rounded-xl border border-white/40 bg-white/50 p-8 shadow-lg backdrop-blur-sm"
       >
-        <h1 className="font-serif text-2xl text-brand">Admission Form</h1>
+        <h1 className="font-display text-2xl text-sky-deep">Admission Form</h1>
 
         <div>
           <label className={labelClass}>Student name</label>
@@ -130,7 +134,7 @@ export default function AdmissionFormPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-lg bg-accent px-4 py-2 font-medium text-brand-dark disabled:opacity-60"
+          className="w-full rounded-md bg-sky-main px-4 py-2 font-medium text-white transition-colors hover:bg-sky-deep disabled:opacity-60"
         >
           {submitting ? 'Submitting...' : 'Submit application'}
         </button>
