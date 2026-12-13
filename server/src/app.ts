@@ -1,12 +1,13 @@
 import express, { Application, Request, Response } from 'express';
 import cors from 'cors';
-//import {ApiError} from './utils/ApiError';
 import authRoutes from './routes/auth.routes';
 import { errorHandler } from './middleware/errorHandler';
 import teacherRoutes from './routes/teacher.routes';
 import admissionRoutes from './routes/admission.routes';
 import studentRoutes from './routes/student.routes';
 import classRoutes from './routes/class.routes';
+import subjectRoutes from './routes/subject.routes';
+import attendanceRoutes from './routes/attendance.routes';
 
 const app: Application = express();
 
@@ -25,6 +26,8 @@ app.use('/api/teachers', teacherRoutes);
 app.use('/api/admissions', admissionRoutes);
 app.use('/api/students', studentRoutes);
 app.use('/api/classes', classRoutes);
+app.use('/api/subjects', subjectRoutes);
+app.use('/api/attendance', attendanceRoutes);
 app.use(errorHandler);
 
 export default app;
