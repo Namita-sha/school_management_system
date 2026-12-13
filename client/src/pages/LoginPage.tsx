@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import {Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { useAuth } from '../context/AuthContext';
 import type { Role } from '../types/auth';
@@ -41,29 +41,31 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+        <div className="relative flex min-h-screen items-center justify-center overflow-hidden p-4">
+            <img src="/images/login.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
+      <div className="absolute inset-0 bg-white/10" />
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-sm space-y-4 rounded-lg border border-line bg-white p-6 shadow-sm"
+        className="relative w-full max-w-sm space-y-4 rounded-xl border border-white/40 bg-white/10 p-8 shadow-lg backdrop-blur-sm"
       >
-        <h1 className="font-serif text-2xl text-brand">{config.title}</h1>
+        <h1 className="font-display text-2xl text-sky-deep">{config.title}</h1>
 
         <div>
-          <label className="mb-1 block text-sm text-muted">{config.uidLabel}</label>
+          <label className="mb-1 block text-sm text-sky-deep">{config.uidLabel}</label>
           <input
             value={uid}
             onChange={(e) => setUid(e.target.value)}
-            className="w-full rounded-lg border border-line px-3 py-2 outline-none focus:border-brand"
+            className="w-full rounded-md border border-sky-bright/40 bg-white/20 px-3 py-2 outline-none focus:border-sky-main"
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-sm text-muted">Password</label>
+          <label className="mb-1 block text-sm text-sky-deep">Password</label>
           <input
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border border-line px-3 py-2 outline-none focus:border-brand"
+            className="w-full rounded-md border border-sky-bright/40 bg-white/40 px-3 py-2 outline-none focus:border-sky-main"
           />
         </div>
 
@@ -72,10 +74,13 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={submitting} //stops double clicks
-          className="w-full rounded-lg bg-accent px-4 py-2 font-medium text-brand-dark disabled:opacity-60"
+          className="w-full rounded-md bg-sky-main px-4 py-2 font-medium text-white transition-colors hover:bg-sky-deep disabled:opacity-60"
         >
           {submitting ? 'Signing in...' : 'Sign in'}
         </button>
+          <Link to="/login" className="block text-center text-sm text-sky-deep hover:text-sky-main">
+          Choose another portal
+        </Link>
       </form>
     </div>
   );
