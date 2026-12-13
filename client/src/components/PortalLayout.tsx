@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { ClipboardList, GraduationCap, LayoutDashboard, LogOut, Users } from 'lucide-react';
+import { CalendarCheck, ClipboardList, GraduationCap, LayoutDashboard, LogOut, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import type { Role } from '../types/auth';
 
@@ -8,8 +8,14 @@ const menus: Record<Role, { to: string; label: string; icon: typeof LayoutDashbo
   { to: '/principal/teachers', label: 'Teachers', icon: Users }, 
   { to: '/principal/admissions', label: 'Admissions', icon: ClipboardList },
   { to: '/principal/students', label: 'Students', icon: GraduationCap },],
-  teacher: [{ to: '/teacher', label: 'Dashboard', icon: LayoutDashboard }],
-  student: [{ to: '/student', label: 'Dashboard', icon: LayoutDashboard }],
+  teacher: [
+  { to: '/teacher', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/teacher/attendance', label: 'Attendance', icon: CalendarCheck },
+],
+  student: [
+  { to: '/student', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/student/attendance', label: 'My Attendance', icon: CalendarCheck },
+],
 };
 
 const roleLabel: Record<Role, string> = {
