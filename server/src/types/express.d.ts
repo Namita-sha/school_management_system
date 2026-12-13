@@ -1,4 +1,4 @@
-import {userRole} from '../models/User';
+import {UserRole} from '../models/User';
 declare global{
     namespace Express{
         interface Request{
@@ -9,4 +9,4 @@ declare global{
         }
     }
 }
-export {}; //makes file a module
+export {};

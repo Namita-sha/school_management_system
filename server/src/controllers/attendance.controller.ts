@@ -6,6 +6,8 @@ import {
   saveAttendance,
   getAttendanceByClassAndDate,
   getAttendanceByStudent,
+  getMyAttendance,
+  getClassRoster,
   AttendanceRecordInput,
 } from '../services/attendance.service';
 
@@ -89,4 +91,22 @@ export const getStudentAttendance = async (req: Request, res: Response): Promise
 
   const result = await getAttendanceByStudent(studentId, from, to);
   res.json(result);
+};
+export const getMyAttendanceRecords = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
+  const from = readOptionalDate(req.query.from, 'from');
+  const to = readOptionalDate(req.query.to, 'to');
+  if (from && to && from > to) throw new ApiError(400, 'from must not be after to');
+
+  const result = await getMyAttendance(req.user.userId, from, to);
+  res.json(result);
+};
+
+export const getRoster = async (req: Request, res: Response): Promise<void> => {
+  const schoolClass = String(req.params.classId);
+  if (!isValidId(schoolClass)) throw new ApiError(400, 'classId is not valid');
+
+  const students = await getClassRoster(schoolClass);
+  res.json({ students });
 };

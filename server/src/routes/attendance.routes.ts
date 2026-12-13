@@ -3,6 +3,8 @@ import {
   markAttendance,
   getClassAttendance,
   getStudentAttendance,
+  getMyAttendanceRecords,
+  getRoster,
 } from "../controllers/attendance.controller";
 import { authenticate } from "../middleware/authenticate";
 import { authorize } from "../middleware/authorize";
@@ -18,5 +20,7 @@ router.get(
   authorize("principal", "teacher"),
   getStudentAttendance
 );
+router.get("/me", authorize("student"), getMyAttendanceRecords);
+router.get("/roster/:classId", authorize("principal", "teacher"), getRoster);
 
 export default router;

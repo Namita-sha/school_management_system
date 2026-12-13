@@ -101,3 +101,17 @@ export const getAttendanceByStudent = async (
 
   return { summary, days };
 };
+export const getMyAttendance = async (userId: string, from?: string, to?: string) => {
+  const student = await Student.findOne({ user: userId, isDeleted: false }).select('_id');
+  if (!student) throw new ApiError(404, 'Student profile not found');
+  return getAttendanceByStudent(String(student._id), from, to);
+};
+
+export const getClassRoster = async (schoolClass: string) => {
+  if (!(await SchoolClass.exists({ _id: schoolClass }))) {
+    throw new ApiError(404, 'Class not found');
+  }
+  return Student.find({ schoolClass, isDeleted: false })
+    .select('name admissionNumber')
+    .sort({ name: 1 });
+};
