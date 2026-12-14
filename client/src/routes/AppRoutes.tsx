@@ -16,6 +16,8 @@ import AdmissionsPage from '../pages/AdmissionsPage';
 import StudentsPage from '../pages/StudentsPage';
 import MarkAttendancePage from '../pages/MarkAttendancePage';
 import MyAttendancePage from '../pages/MyAttendancePage';
+import MyMarksPage from '../pages/MyMarksPage';
+import EnterMarksPage from '../pages/EnterMarksPage';
 
 export default function AppRoutes() {
   return (
@@ -39,8 +41,9 @@ export default function AppRoutes() {
 
       <Route element={<ProtectedRoute allowedRole="teacher" />}>
         <Route element={<PortalLayout />}>
-          <Route path="/teacher" element={<TeacherDashboard />} />
-          <Route path="/teacher/attendance" element={<MarkAttendancePage />} />
+        <Route path="/teacher" element={<TeacherDashboard />} />
+        <Route path="/teacher/attendance" element={<MarkAttendancePage />} />
+        <Route path="/teacher/marks" element={<EnterMarksPage />} />
         </Route>
       </Route>
 
@@ -48,6 +51,7 @@ export default function AppRoutes() {
         <Route element={<PortalLayout />}>
         <Route path="/student" element={<StudentDashboard />} />
         <Route path="/student/attendance" element={<MyAttendancePage />} />
+        <Route path="/student/marks" element={<MyMarksPage />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />
