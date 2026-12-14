@@ -11,6 +11,7 @@ const menus: Record<Role, { to: string; label: string; icon: typeof LayoutDashbo
   teacher: [
     { to: '/teacher', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/teacher/attendance', label: 'Attendance', icon: CalendarCheck },
+    { to: '/teacher/marks', label: 'Marks', icon: FileText },
   ],
   student: [
     { to: '/student', label: 'Dashboard', icon: LayoutDashboard },
