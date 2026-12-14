@@ -39,8 +39,4 @@ cd server
 npm install
 ```
 
-Copy the example environment file, fill in your values, then start the server with your usual command.
-
 ## Note on images
-
-The photos used on the website are for demonstration purposes only. This is an internship project and not a public website.
