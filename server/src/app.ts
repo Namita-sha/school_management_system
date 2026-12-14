@@ -8,6 +8,7 @@ import studentRoutes from './routes/student.routes';
 import classRoutes from './routes/class.routes';
 import subjectRoutes from './routes/subject.routes';
 import attendanceRoutes from './routes/attendance.routes';
+import marksRoutes from './routes/marks.routes';
 
 const app: Application = express();
 
@@ -28,6 +29,7 @@ app.use('/api/students', studentRoutes);
 app.use('/api/classes', classRoutes);
 app.use('/api/subjects', subjectRoutes);
 app.use('/api/attendance', attendanceRoutes);
+app.use('/api/marks', marksRoutes);
 app.use(errorHandler);
 
 export default app;
