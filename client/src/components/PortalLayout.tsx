@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { CalendarCheck, ClipboardList,FileText, GraduationCap, LayoutDashboard, Users } from 'lucide-react';
+import { CalendarCheck, CalendarDays, ClipboardList,FileText, GraduationCap, LayoutDashboard, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import type { Role } from '../types/auth';
 
@@ -7,16 +7,18 @@ const menus: Record<Role, { to: string; label: string; icon: typeof LayoutDashbo
   principal: [{ to: '/principal', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/principal/teachers', label: 'Teachers', icon: Users },
   { to: '/principal/admissions', label: 'Admissions', icon: ClipboardList },
-  { to: '/principal/students', label: 'Students', icon: GraduationCap },],
+  { to: '/principal/students', label: 'Students', icon: GraduationCap },{ to: '/principal/holidays', label: 'Holidays', icon: CalendarDays },],
   teacher: [
     { to: '/teacher', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/teacher/attendance', label: 'Attendance', icon: CalendarCheck },
     { to: '/teacher/marks', label: 'Marks', icon: FileText },
+    { to: '/teacher/holidays', label: 'Holidays', icon: CalendarDays },
   ],
   student: [
     { to: '/student', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/student/attendance', label: 'My Attendance', icon: CalendarCheck },
-        { to: '/student/marks', label: 'My Marks', icon: FileText },
+    { to: '/student/marks', label: 'My Marks', icon: FileText },
+    { to: '/student/holidays', label: 'Holidays', icon: CalendarDays },
   ],
 };
 
