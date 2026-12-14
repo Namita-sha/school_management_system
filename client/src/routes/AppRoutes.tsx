@@ -18,6 +18,7 @@ import MarkAttendancePage from '../pages/MarkAttendancePage';
 import MyAttendancePage from '../pages/MyAttendancePage';
 import MyMarksPage from '../pages/MyMarksPage';
 import EnterMarksPage from '../pages/EnterMarksPage';
+import HolidaysPage from '../pages/HolidaysPage';
 
 export default function AppRoutes() {
   return (
@@ -36,6 +37,7 @@ export default function AppRoutes() {
           <Route path="/principal/teachers" element={<TeachersPage />} />
           <Route path="/principal/admissions" element={<AdmissionsPage />} />
           <Route path="/principal/students" element={<StudentsPage />} />
+          <Route path="/principal/holidays" element={<HolidaysPage />} />
         </Route>
       </Route>
 

@@ -9,6 +9,7 @@ import classRoutes from './routes/class.routes';
 import subjectRoutes from './routes/subject.routes';
 import attendanceRoutes from './routes/attendance.routes';
 import marksRoutes from './routes/marks.routes';
+import holidayRoutes from './routes/holiday.routes';
 
 const app: Application = express();
 
@@ -30,6 +31,7 @@ app.use('/api/classes', classRoutes);
 app.use('/api/subjects', subjectRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/marks', marksRoutes);
+app.use('/api/holidays', holidayRoutes);
 app.use(errorHandler);
 
 export default app;
