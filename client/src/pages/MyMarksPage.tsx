@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getMyMarks } from '../services/marksApi';
 import type { MyMarks } from '../types/marks';
 
+const selectClass = 'rounded-lg border border-line bg-white px-3 py-2 text-sm';
+
 export default function MyMarksPage() {
   const [data, setData] = useState<MyMarks | null>(null);
+  const [exam, setExam] = useState('');
+  const [subject, setSubject] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -20,14 +24,35 @@ export default function MyMarksPage() {
     load();
   }, []);
 
-  const cards = data
-    ? [
-        { label: 'Exams', value: String(data.summary.exams) },
-        { label: 'Marks obtained', value: String(data.summary.totalObtained) },
-        { label: 'Total marks', value: String(data.summary.totalMax) },
-        { label: 'Percentage', value: `${data.summary.percentage}%` },
-      ]
-    : [];
+  const exams = useMemo(
+    () => [...new Set((data?.marks ?? []).map((m) => m.examName))].sort(),
+    [data]
+  );
+
+  const subjects = useMemo(() => {
+    const map = new Map<string, string>();
+    (data?.marks ?? []).forEach((m) => map.set(m.subject._id, m.subject.name));
+    return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [data]);
+
+  const rows = useMemo(
+    () =>
+      (data?.marks ?? []).filter(
+        (m) => (!exam || m.examName === exam) && (!subject || m.subject._id === subject)
+      ),
+    [data, exam, subject]
+  );
+
+  const totalObtained = rows.reduce((sum, m) => sum + m.marksObtained, 0);
+  const totalMax = rows.reduce((sum, m) => sum + m.maxMarks, 0);
+  const percentage = totalMax > 0 ? Math.round((totalObtained / totalMax) * 1000) / 10 : 0;
+
+  const cards = [
+    { label: 'Results', value: String(rows.length) },
+    { label: 'Marks obtained', value: String(totalObtained) },
+    { label: 'Total marks', value: String(totalMax) },
+    { label: 'Percentage', value: rows.length ? `${percentage}%` : '-' },
+  ];
 
   return (
     <div>
@@ -38,6 +63,25 @@ export default function MyMarksPage() {
 
       {data && !error && (
         <>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <select value={exam} onChange={(e) => setExam(e.target.value)} className={selectClass}>
+              <option value="">All exams</option>
+              {exams.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <select value={subject} onChange={(e) => setSubject(e.target.value)} className={selectClass}>
+              <option value="">All subjects</option>
+              {subjects.map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {cards.map((c) => (
               <div key={c.label} className="rounded-lg border border-line bg-white p-4">
@@ -47,8 +91,8 @@ export default function MyMarksPage() {
             ))}
           </div>
 
-          {data.marks.length === 0 ? (
-            <p className="mt-4 text-muted">No marks have been entered yet.</p>
+          {rows.length === 0 ? (
+            <p className="mt-4 text-muted">No marks found for this selection.</p>
           ) : (
             <div className="mt-4 overflow-x-auto rounded-lg border border-line bg-white">
               <table className="w-full text-left text-sm">
@@ -61,7 +105,7 @@ export default function MyMarksPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.marks.map((m) => (
+                  {rows.map((m) => (
                     <tr key={`${m.subject._id}-${m.examName}`} className="border-t border-line">
                       <td className="px-4 py-3">{m.subject.name}</td>
                       <td className="px-4 py-3">{m.examName}</td>

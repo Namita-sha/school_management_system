@@ -1,4 +1,4 @@
-import { CalendarCheck, FileText } from 'lucide-react';
+import { BookOpen, CalendarCheck, CalendarRange, FileText } from 'lucide-react';
 import DashboardHome from '../components/DashboardHome';
 
 export default function StudentDashboard() {
@@ -6,8 +6,10 @@ export default function StudentDashboard() {
     <DashboardHome
       title="Student Dashboard"
       links={[
+        { to: '/student/subjects', label: 'My Subjects', text: 'Subjects of your class and their teachers.', icon: BookOpen },
         { to: '/student/attendance', label: 'My Attendance', text: 'See your attendance record.', icon: CalendarCheck },
-        { to: '/student/marks', label: 'My Marks', text: 'See your exam marks and percentage.', icon: FileText },
+        { to: '/student/calendar', label: 'Attendance Calendar', text: 'Month view with holidays.', icon: CalendarRange },
+        { to: '/student/marks', label: 'My Marks', text: 'Marks by exam and subject.', icon: FileText },
       ]}
     />
   );
