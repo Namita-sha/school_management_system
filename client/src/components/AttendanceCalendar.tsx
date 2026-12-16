@@ -7,6 +7,7 @@ interface Props {
   statuses: Record<string, DayStatus>; 
   holidays?: Record<string, string>; 
   onMonthChange: (month: string) => void;
+  showLegend?: boolean;
 }
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -17,7 +18,7 @@ const statusStyle: Record<DayStatus, string> = {
   late: 'border-amber-200 bg-amber-100 text-amber-800',
 };
 
-export default function AttendanceCalendar({ month, statuses, holidays = {}, onMonthChange }: Props) {
+export default function AttendanceCalendar({ month, statuses, holidays = {}, onMonthChange ,showLegend = true }: Props) {
   const [year, m] = month.split('-').map(Number);
   const daysInMonth = new Date(Date.UTC(year, m, 0)).getUTCDate();
   const firstColumn = (new Date(Date.UTC(year, m - 1, 1)).getUTCDay() + 6) % 7; // Monday = 0
@@ -84,13 +85,18 @@ export default function AttendanceCalendar({ month, statuses, holidays = {}, onM
           );
         })}
       </div>
-
-      <div className="mt-4 flex flex-wrap gap-4 text-xs text-muted">
-        <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-green-300" /> Present</span>
-        <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-red-300" /> Absent</span>
-        <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-amber-300" /> Late</span>
-        <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-sky-200" /> Holiday</span>
-      </div>
+            {showLegend ? (
+        <div className="mt-4 flex flex-wrap gap-4 text-xs text-muted">
+          <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-green-300" /> Present</span>
+          <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-red-300" /> Absent</span>
+          <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-amber-300" /> Late</span>
+          <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-sky-200" /> Holiday</span>
+        </div>
+      ) : (
+        <div className="mt-4 flex items-center gap-1.5 text-xs text-muted">
+          <i className="h-3 w-3 rounded bg-sky-200" /> Holiday
+        </div>
+      )}
     </div>
   );
 }
