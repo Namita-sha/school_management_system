@@ -12,7 +12,7 @@ export default function protectedRoute({allowedRole}:{allowedRole:Role}) {
 
     if(user.role!==allowedRole) return <Navigate to={`/${user.role}`} replace />;
 
-    if(user.mustChangePassword && location.pathname!='/change-password') {
+    if(user.mustChangePassword && location.pathname!=='/change-password') {
         return <Navigate to="/change-password" replace />;
 }
 return <Outlet />;

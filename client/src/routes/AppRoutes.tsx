@@ -21,6 +21,14 @@ import EnterMarksPage from '../pages/EnterMarksPage';
 import HolidaysPage from '../pages/HolidaysPage';
 import LeavesPage from '../pages/LeavesPage';
 import LeaveRequestsPage from '../pages/LeaveRequestsPage';
+import SubjectsPage from '../pages/SubjectsPage';
+import MarksOverviewPage from '../pages/MarksOverviewPage';
+import ExamResultsPage from '../pages/ExamResultsPage';
+import AttendanceReportsPage from '../pages/AttendanceReportsPage';
+import MyStudentsPage from '../pages/MyStudentsPage';
+import MySubjectsPage from '../pages/MySubjectsPage';
+import TeacherMarksListPage from '../pages/TeacherMarksListPage';
+import MyClassPage from '../pages/MyClassPage';
 
 export default function AppRoutes() {
   return (
@@ -41,6 +49,10 @@ export default function AppRoutes() {
           <Route path="/principal/students" element={<StudentsPage />} />
           <Route path="/principal/holidays" element={<HolidaysPage />} />
           <Route path="/principal/leaves" element={<LeaveRequestsPage />} />
+          <Route path="/principal/subjects" element={<SubjectsPage />} />
+          <Route path="/principal/marks" element={<MarksOverviewPage />} />
+          <Route path="/principal/results" element={<ExamResultsPage />} />
+          <Route path="/principal/attendance" element={<AttendanceReportsPage />} />
         </Route>
       </Route>
 
@@ -50,6 +62,11 @@ export default function AppRoutes() {
         <Route path="/teacher/attendance" element={<MarkAttendancePage />} />
         <Route path="/teacher/marks" element={<EnterMarksPage />} />
         <Route path="/teacher/leaves" element={<LeavesPage />} />
+        <Route path="/teacher/class" element={<MyClassPage />} />
+        <Route path="/teacher/students" element={<MyStudentsPage />} />
+        <Route path="/teacher/subjects" element={<MySubjectsPage />} />
+        <Route path="/teacher/marks-list" element={<TeacherMarksListPage />} />
+        <Route path="/teacher/holidays" element={<HolidaysPage />} />
         </Route>
       </Route>
 
@@ -59,6 +76,7 @@ export default function AppRoutes() {
         <Route path="/student/attendance" element={<MyAttendancePage />} />
         <Route path="/student/marks" element={<MyMarksPage />} />
         <Route path="/student/leaves" element={<LeavesPage />} />
+        <Route path="/student/holidays" element={<HolidaysPage />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />
