@@ -19,11 +19,13 @@ import MyAttendancePage from '../pages/MyAttendancePage';
 import MyMarksPage from '../pages/MyMarksPage';
 import EnterMarksPage from '../pages/EnterMarksPage';
 import HolidaysPage from '../pages/HolidaysPage';
+import LeavesPage from '../pages/LeavesPage';
+import LeaveRequestsPage from '../pages/LeaveRequestsPage';
 
 export default function AppRoutes() {
   return (
     <Routes>
-     <Route element={<PublicLayout />}>
+  <Route element={<PublicLayout />}>
   <Route path="/" element={<HomePage />} />
   <Route path="/admission" element={<AdmissionFormPage />} />
   <Route path="/login" element={<PortalSelectPage />} />
@@ -38,6 +40,7 @@ export default function AppRoutes() {
           <Route path="/principal/admissions" element={<AdmissionsPage />} />
           <Route path="/principal/students" element={<StudentsPage />} />
           <Route path="/principal/holidays" element={<HolidaysPage />} />
+          <Route path="/principal/leaves" element={<LeaveRequestsPage />} />
         </Route>
       </Route>
 
@@ -46,6 +49,7 @@ export default function AppRoutes() {
         <Route path="/teacher" element={<TeacherDashboard />} />
         <Route path="/teacher/attendance" element={<MarkAttendancePage />} />
         <Route path="/teacher/marks" element={<EnterMarksPage />} />
+        <Route path="/teacher/leaves" element={<LeavesPage />} />
         </Route>
       </Route>
 
@@ -54,6 +58,7 @@ export default function AppRoutes() {
         <Route path="/student" element={<StudentDashboard />} />
         <Route path="/student/attendance" element={<MyAttendancePage />} />
         <Route path="/student/marks" element={<MyMarksPage />} />
+        <Route path="/student/leaves" element={<LeavesPage />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />
