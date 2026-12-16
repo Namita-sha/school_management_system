@@ -29,6 +29,8 @@ import MyStudentsPage from '../pages/MyStudentsPage';
 import MySubjectsPage from '../pages/MySubjectsPage';
 import TeacherMarksListPage from '../pages/TeacherMarksListPage';
 import MyClassPage from '../pages/MyClassPage';
+import StudentSubjectsPage from '../pages/StudentSubjectsPage';
+import MyCalendarPage from '../pages/MyCalendarPage';
 
 export default function AppRoutes() {
   return (
@@ -77,6 +79,8 @@ export default function AppRoutes() {
         <Route path="/student/marks" element={<MyMarksPage />} />
         <Route path="/student/leaves" element={<LeavesPage />} />
         <Route path="/student/holidays" element={<HolidaysPage />} />
+        <Route path="/student/subjects" element={<StudentSubjectsPage />} />
+        <Route path="/student/calendar" element={<MyCalendarPage />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />
