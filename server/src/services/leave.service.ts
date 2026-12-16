@@ -1,6 +1,7 @@
 ﻿import { Types } from 'mongoose';
 import { Leave, LeaveStatus } from '../models/Leave';
 import { ApiError } from '../utils/ApiError';
+import { getNamesByUserIds } from '../utils/profileNames';
 
 export interface LeaveInput {
   fromDate: string; // YYYY-MM-DD
@@ -71,9 +72,22 @@ export const cancelLeave = async (id: string, applicantId: string) => {
 
 export const listAllLeaves = async (status?: LeaveStatus) => {
   const filter = status ? { status } : {};
-  return Leave.find(filter)
+
+  const docs = await Leave.find(filter)
     .sort({ createdAt: -1 })
-    .populate('applicant', 'name uid');
+    .populate('applicant', 'uid')
+    .lean();
+
+  type PopulatedApplicant = { _id: Types.ObjectId; uid: string };
+  const applicantOf = (l: (typeof docs)[number]) => l.applicant as unknown as PopulatedApplicant | null;
+
+  const ids = docs.map((l) => applicantOf(l)?._id).filter((id): id is Types.ObjectId => Boolean(id));
+  const names = await getNamesByUserIds(ids);
+
+  return docs.map((l) => {
+    const a = applicantOf(l);
+    return { ...l, applicant: a ? { ...a, name: names.get(String(a._id)) } : null };
+  });
 };
 
 export const decideLeave = async (

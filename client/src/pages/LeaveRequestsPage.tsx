@@ -21,9 +21,9 @@ const errorText = (err: unknown) =>
   isAxiosError(err) ? (err.response?.data?.message ?? 'Something went wrong') : 'Something went wrong';
 
 const applicantLabel = (l: Leave) => {
-  if (typeof l.applicant === 'string') return l.applicantRole;
-  const name = l.applicant.name ?? 'Unknown';
-  return l.applicant.uid ? `${name} (${l.applicant.uid})` : name;
+  if (!l.applicant || typeof l.applicant === 'string') return l.applicantRole;
+  const name = l.applicant.name ?? l.applicant.uid ?? 'Unknown';
+  return l.applicant.uid && l.applicant.name ? `${name} (${l.applicant.uid})` : name;
 };
 
 export default function LeaveRequestsPage() {
