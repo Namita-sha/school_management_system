@@ -13,6 +13,7 @@ import holidayRoutes from './routes/holiday.routes';
 import leaveRoutes from './routes/leave.routes';
 import teacherPortalRoutes from './routes/teacherPortal.routes';
 import studentPortalRoutes from './routes/studentPortal.routes';
+import classOverviewRoutes from './routes/classOverview.routes';
 
 const app: Application = express();
 
@@ -38,5 +39,6 @@ app.use('/api/holidays', holidayRoutes);
 app.use('/api/leaves', leaveRoutes);
 app.use('/api/teacher-portal', teacherPortalRoutes);
 app.use('/api/student-portal', studentPortalRoutes);
+app.use('/api/class-overview', classOverviewRoutes);
 
 export default app;
