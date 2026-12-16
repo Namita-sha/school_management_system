@@ -1,0 +1,254 @@
+import { useEffect, useMemo, useState } from 'react';
+import { isAxiosError } from 'axios';
+import { getClasses } from '../services/studentApi';
+import { getSubjectOptions, getSubjects } from '../services/subjectApi';
+import { getAllMarks, getExamNames } from '../services/marksReportApi';
+import type { MarksFilters, ReportMark } from '../types/marksReport';
+import type { SchoolClass } from '../types/schoolClass';
+import type { Subject, TeacherOption } from '../types/subject';
+
+const PAGE_SIZE = 10;
+const emptyFilters: MarksFilters = { schoolClass: '', subject: '', examName: '', teacher: '' };
+
+type SortKey = 'newest' | 'high' | 'low' | 'name';
+
+const selectClass =
+  'rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-sky-main';
+
+const percentClass = (p: number) =>
+  p >= 75 ? 'text-green-700' : p >= 40 ? 'text-amber-600' : 'text-red-600';
+
+const errorText = (err: unknown) =>
+  isAxiosError(err) ? (err.response?.data?.message ?? 'Something went wrong') : 'Something went wrong';
+
+export default function MarksOverviewPage() {
+  const [filters, setFilters] = useState<MarksFilters>(emptyFilters);
+  const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState<SortKey>('newest');
+  const [page, setPage] = useState(1);
+
+  const [classes, setClasses] = useState<SchoolClass[]>([]);
+  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [teachers, setTeachers] = useState<TeacherOption[]>([]);
+  const [exams, setExams] = useState<string[]>([]);
+  const [marks, setMarks] = useState<ReportMark[]>([]);
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  // Dropdown lists: loaded once
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([getClasses(), getSubjects(), getSubjectOptions(), getExamNames()])
+      .then(([classList, subjectList, options, examList]) => {
+        if (cancelled) return;
+        setClasses(classList);
+        setSubjects(subjectList);
+        setTeachers(options.teachers);
+        setExams(examList);
+      })
+      .catch(() => {
+        if (!cancelled) setError('Could not load the filter lists');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Marks: reloaded whenever a server-side filter changes
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const data = await getAllMarks(filters);
+        if (!cancelled) setMarks(data);
+      } catch (err) {
+        if (!cancelled) setError(errorText(err));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [filters]);
+
+  const changeFilter = (key: keyof MarksFilters, value: string) => {
+    setPage(1);
+    setFilters((prev) => {
+      const next = { ...prev, [key]: value };
+      if (key === 'schoolClass') next.subject = ''; // old subject may belong to another class
+      return next;
+    });
+  };
+
+  const resetAll = () => {
+    setFilters(emptyFilters);
+    setSearch('');
+    setSortBy('newest');
+    setPage(1);
+  };
+
+  const subjectOptions = useMemo(
+    () => subjects.filter((s) => !filters.schoolClass || s.schoolClass?._id === filters.schoolClass),
+    [subjects, filters.schoolClass]
+  );
+
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = marks.filter(
+      (m) =>
+        !q ||
+        m.student?.name.toLowerCase().includes(q) ||
+        m.student?.admissionNumber.toLowerCase().includes(q)
+    );
+    if (sortBy === 'high') list.sort((a, b) => b.percentage - a.percentage);
+    if (sortBy === 'low') list.sort((a, b) => a.percentage - b.percentage);
+    if (sortBy === 'name') {
+      list.sort((a, b) => (a.student?.name ?? '').localeCompare(b.student?.name ?? ''));
+    }
+    return list;
+  }, [marks, search, sortBy]);
+
+  const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount);
+  const rows = visible.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  return (
+    <div>
+      <h1 className="font-display text-2xl text-sky-deep">Marks</h1>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <select value={filters.schoolClass} onChange={(e) => changeFilter('schoolClass', e.target.value)} className={selectClass}>
+          <option value="">All classes</option>
+          {classes.map((c) => (
+            <option key={c._id} value={c._id}>
+              Class {c.grade}
+            </option>
+          ))}
+        </select>
+
+        <select value={filters.subject} onChange={(e) => changeFilter('subject', e.target.value)} className={selectClass}>
+          <option value="">All subjects</option>
+          {subjectOptions.map((s) => (
+            <option key={s._id} value={s._id}>
+              {s.name} ({s.code})
+            </option>
+          ))}
+        </select>
+
+        <select value={filters.examName} onChange={(e) => changeFilter('examName', e.target.value)} className={selectClass}>
+          <option value="">All exams</option>
+          {exams.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+
+        <select value={filters.teacher} onChange={(e) => changeFilter('teacher', e.target.value)} className={selectClass}>
+          <option value="">All teachers</option>
+          {teachers.map((t) => (
+            <option key={t.userId} value={t.userId}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <input
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+          placeholder="Search student or admission no."
+          className={`${selectClass} w-full sm:w-72`}
+        />
+        <select value={sortBy} onChange={(e) => setSortBy(e.target.value as SortKey)} className={selectClass}>
+          <option value="newest">Newest first</option>
+          <option value="high">Highest percentage</option>
+          <option value="low">Lowest percentage</option>
+          <option value="name">Student name</option>
+        </select>
+        <button
+          onClick={resetAll}
+          className="rounded-lg border border-line bg-white px-3 py-2 text-sm hover:bg-page"
+        >
+          Reset
+        </button>
+        <span className="text-sm text-muted">{visible.length} records</span>
+      </div>
+
+      {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {loading && <p className="mt-4 text-muted">Loading...</p>}
+      {!loading && !error && visible.length === 0 && <p className="mt-4 text-muted">No marks found.</p>}
+
+      {rows.length > 0 && (
+        <div className="mt-4 overflow-x-auto rounded-lg border border-line bg-white">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-brand-soft text-brand">
+              <tr>
+                <th className="px-4 py-3">Student</th>
+                <th className="px-4 py-3">Class</th>
+                <th className="px-4 py-3">Subject</th>
+                <th className="px-4 py-3">Exam</th>
+                <th className="px-4 py-3">Marks</th>
+                <th className="px-4 py-3">%</th>
+                <th className="px-4 py-3">Entered by</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((m) => (
+                <tr key={m._id} className="border-t border-line">
+                  <td className="px-4 py-3">
+                    <p className="font-medium">{m.student?.name ?? '-'}</p>
+                    <p className="text-xs text-muted">{m.student?.admissionNumber}</p>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    {m.schoolClass ? `Class ${m.schoolClass.grade}` : '-'}
+                  </td>
+                  <td className="px-4 py-3">{m.subject?.name ?? '-'}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{m.examName}</td>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    {m.marksObtained} / {m.maxMarks}
+                  </td>
+                  <td className={`whitespace-nowrap px-4 py-3 font-medium ${percentClass(m.percentage)}`}>
+                    {m.percentage}%
+                  </td>
+                  <td className="px-4 py-3">{m.markedBy?.name ?? m.markedBy?.uid ?? '-'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {visible.length > PAGE_SIZE && (
+        <div className="mt-4 flex items-center justify-between text-sm">
+          <button
+            onClick={() => setPage(safePage - 1)}
+            disabled={safePage <= 1}
+            className="rounded-lg border border-line bg-white px-4 py-2 hover:bg-page disabled:opacity-50"
+          >
+            Previous
+          </button>
+          <span className="text-muted">
+            Page {safePage} of {pageCount}
+          </span>
+          <button
+            onClick={() => setPage(safePage + 1)}
+            disabled={safePage >= pageCount}
+            className="rounded-lg border border-line bg-white px-4 py-2 hover:bg-page disabled:opacity-50"
+          >
+            Next
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

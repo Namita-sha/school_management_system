@@ -6,8 +6,15 @@ import {
   getMarksBySubjectAndExam,
   getMarksByStudent,
   getMyMarks,
+  listMarks,
+  listExamNames,
+  getClassResults,
+  updateMark as updateMarkRow,
+  deleteMark as deleteMarkRow,
   MarkRecordInput,
 } from '../services/marks.service';
+import { assertCanViewClass } from '../services/teacherPortal.service';
+
 
 const isValidId = (value: unknown): value is string =>
   typeof value === 'string' && mongoose.isValidObjectId(value);
@@ -79,4 +86,61 @@ export const getMyMarksRecords = async (req: Request, res: Response): Promise<vo
 
   const result = await getMyMarks(req.user.userId);
   res.json(result);
+};
+const optionalId = (value: unknown, label: string): string | undefined => {
+  if (value === undefined || value === '') return undefined;
+  if (!isValidId(value)) throw new ApiError(400, `${label} is not valid`);
+  return value;
+};
+
+export const getAllMarks = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
+  const examName =
+    typeof req.query.examName === 'string' && req.query.examName.trim()
+      ? req.query.examName.trim()
+      : undefined;
+
+  const marks = await listMarks({
+    schoolClass: optionalId(req.query.schoolClass, 'schoolClass'),
+    subject: optionalId(req.query.subject, 'subject'),
+    examName,
+    // a teacher only ever sees the marks they entered themselves
+    markedBy: req.user.role === 'teacher' ? req.user.userId : optionalId(req.query.teacher, 'teacher'),
+  });
+  res.json({ marks });
+};
+export const getExamNames = async (_req: Request, res: Response): Promise<void> => {
+  res.json({ exams: await listExamNames() });
+};
+
+export const getExamResults = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
+  const classId = String(req.params.classId);
+  if (!isValidId(classId)) throw new ApiError(400, 'classId is not valid');
+  await assertCanViewClass(req.user, classId);
+
+  const examName = req.query.examName;
+  if (!isFilledText(examName)) throw new ApiError(400, 'examName query is required');
+
+  res.json(await getClassResults(classId, examName.trim()));
+};
+export const editMark = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
+  const { marksObtained } = req.body ?? {};
+  if (!isNumber(marksObtained) || marksObtained < 0) {
+    throw new ApiError(400, 'marksObtained must be a number, 0 or more');
+  }
+
+  const mark = await updateMarkRow(String(req.params.id), req.user, marksObtained);
+  res.json({ mark });
+};
+
+export const removeMark = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
+  await deleteMarkRow(String(req.params.id), req.user);
+  res.json({ message: 'Marks entry deleted' });
 };
