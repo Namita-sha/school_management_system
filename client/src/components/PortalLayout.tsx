@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { BookOpen, CalendarCheck, CalendarDays, ClipboardList,FileText, GraduationCap, LayoutDashboard, ListChecks, Users, Plane, Trophy } from 'lucide-react';
+import { BookOpen, CalendarCheck, CalendarDays, ClipboardList,CalendarRange,FileText, GraduationCap, LayoutDashboard, ListChecks, Users, Plane, Trophy } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import type { Role } from '../types/auth';
 
@@ -27,7 +27,9 @@ const menus: Record<Role, { to: string; label: string; icon: typeof LayoutDashbo
   ],
   student: [
     { to: '/student', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/student/subjects', label: 'Subjects', icon: BookOpen },
     { to: '/student/attendance', label: 'My Attendance', icon: CalendarCheck },
+    { to: '/student/calendar', label: 'Calendar', icon: CalendarRange },
     { to: '/student/marks', label: 'My Marks', icon: FileText },
     { to: '/student/holidays', label: 'Holidays', icon: CalendarDays },
     { to: '/student/leaves', label: 'Leaves', icon: Plane },
