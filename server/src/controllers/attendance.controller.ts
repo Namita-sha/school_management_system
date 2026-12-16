@@ -8,8 +8,11 @@ import {
   getAttendanceByStudent,
   getMyAttendance,
   getClassRoster,
+  getDaySummary,
+  getClassReport,
   AttendanceRecordInput,
 } from '../services/attendance.service';
+import { assertCanViewClass } from '../services/teacherPortal.service';
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -109,4 +112,26 @@ export const getRoster = async (req: Request, res: Response): Promise<void> => {
 
   const students = await getClassRoster(schoolClass);
   res.json({ students });
+};
+export const getAttendanceSummary = async (req: Request, res: Response): Promise<void> => {
+  const date = req.query.date;
+  if (!isValidDate(date)) throw new ApiError(400, 'date query must look like YYYY-MM-DD');
+  res.json(await getDaySummary(date));
+};
+
+export const getClassAttendanceReport = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
+  const classId = String(req.params.classId);
+  if (!isValidId(classId)) throw new ApiError(400, 'classId is not valid');
+  await assertCanViewClass(req.user, classId);
+
+  const from = req.query.from;
+  const to = req.query.to;
+  if (!isValidDate(from) || !isValidDate(to)) {
+    throw new ApiError(400, 'from and to must look like YYYY-MM-DD');
+  }
+  if (from > to) throw new ApiError(400, 'from must not be after to');
+
+  res.json(await getClassReport(classId, from, to));
 };

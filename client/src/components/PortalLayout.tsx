@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { CalendarCheck, CalendarDays, ClipboardList,FileText, GraduationCap, LayoutDashboard, Users, Plane } from 'lucide-react';
+import { BookOpen, CalendarCheck, CalendarDays, ClipboardList,FileText, GraduationCap, LayoutDashboard, ListChecks, Users, Plane, Trophy } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import type { Role } from '../types/auth';
 
@@ -7,12 +7,21 @@ const menus: Record<Role, { to: string; label: string; icon: typeof LayoutDashbo
   principal: [{ to: '/principal', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/principal/teachers', label: 'Teachers', icon: Users },
   { to: '/principal/admissions', label: 'Admissions', icon: ClipboardList },
-  { to: '/principal/students', label: 'Students', icon: GraduationCap },{ to: '/principal/holidays', label: 'Holidays', icon: CalendarDays },
-{ to: '/principal/leaves', label: 'Leave requests', icon: Plane },],
+  { to: '/principal/students', label: 'Students', icon: GraduationCap },
+  { to: '/principal/subjects', label: 'Subjects', icon: BookOpen },
+  { to: '/principal/attendance', label: 'Attendance', icon: CalendarCheck },
+  { to: '/principal/marks', label: 'Marks', icon: FileText },
+  { to: '/principal/results', label: 'Exam results', icon: Trophy },
+  { to: '/principal/holidays', label: 'Holidays', icon: CalendarDays },
+  { to: '/principal/leaves', label: 'Leave requests', icon: Plane },],
   teacher: [
     { to: '/teacher', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/teacher/class', label: 'My class', icon: GraduationCap },
+    { to: '/teacher/students', label: 'Students', icon: Users },
+    { to: '/teacher/subjects', label: 'Subjects', icon: BookOpen },
     { to: '/teacher/attendance', label: 'Attendance', icon: CalendarCheck },
-    { to: '/teacher/marks', label: 'Marks', icon: FileText },
+    { to: '/teacher/marks', label: 'Enter marks', icon: FileText },
+    { to: '/teacher/marks-list', label: 'Marks list', icon: ListChecks },
     { to: '/teacher/holidays', label: 'Holidays', icon: CalendarDays },
     { to: '/teacher/leaves', label: 'Leaves', icon: Plane },
   ],
