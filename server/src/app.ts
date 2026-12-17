@@ -40,5 +40,7 @@ app.use('/api/leaves', leaveRoutes);
 app.use('/api/teacher-portal', teacherPortalRoutes);
 app.use('/api/student-portal', studentPortalRoutes);
 app.use('/api/class-overview', classOverviewRoutes);
+app.use('/api/class-overview', classOverviewRoutes);
+app.use(errorHandler);
 
 export default app;

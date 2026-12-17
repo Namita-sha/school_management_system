@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
-import mongoose from 'mongoose';
 import { ApiError } from '../utils/ApiError';
+import { isValidId, isValidDate, optionalId, optionalDate } from '../utils/validate';
 import { ATTENDANCE_STATUSES, AttendanceStatus } from '../models/Attendance';
 import {
   saveAttendance,
@@ -12,27 +12,12 @@ import {
   getClassReport,
   AttendanceRecordInput,
 } from '../services/attendance.service';
-import { assertCanViewClass } from '../services/teacherPortal.service';
-
-const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
-
-const isValidId = (value: unknown): value is string =>
-  typeof value === 'string' && mongoose.isValidObjectId(value);
-
-const isValidDate = (value: unknown): value is string =>
-  typeof value === 'string' && DATE_REGEX.test(value) && !Number.isNaN(Date.parse(value));
-
-const readOptionalId = (value: unknown, field: string): string | undefined => {
-  if (value === undefined) return undefined;
-  if (!isValidId(value)) throw new ApiError(400, `${field} is not a valid id`);
-  return value;
-};
-
-const readOptionalDate = (value: unknown, field: string): string | undefined => {
-  if (value === undefined) return undefined;
-  if (!isValidDate(value)) throw new ApiError(400, `${field} must look like YYYY-MM-DD`);
-  return value;
-};
+import {
+  assertCanViewClass,
+  assertTeachesInClass,
+  assertCanViewStudent,
+  assertCanMarkAttendance,
+} from '../services/teacherPortal.service';
 
 export const markAttendance = async (req: Request, res: Response): Promise<void> => {
   if (!req.user) throw new ApiError(401, 'Authentication required');
@@ -40,7 +25,7 @@ export const markAttendance = async (req: Request, res: Response): Promise<void>
   const { schoolClass, subject, date, records } = req.body ?? {};
 
   if (!isValidId(schoolClass)) throw new ApiError(400, 'A valid schoolClass id is required');
-  const subjectId = readOptionalId(subject ?? undefined, 'subject');
+  const subjectId = optionalId(subject ?? undefined, 'subject');
   if (!isValidDate(date)) throw new ApiError(400, 'date must look like YYYY-MM-DD');
   if (!Array.isArray(records) || records.length === 0) {
     throw new ApiError(400, 'records must be a non-empty list');
@@ -61,6 +46,8 @@ export const markAttendance = async (req: Request, res: Response): Promise<void>
     }
   );
 
+  await assertCanMarkAttendance(req.user, schoolClass, subjectId);
+
   const attendance = await saveAttendance({
     schoolClass,
     subject: subjectId,
@@ -72,12 +59,15 @@ export const markAttendance = async (req: Request, res: Response): Promise<void>
 };
 
 export const getClassAttendance = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
   const schoolClass = String(req.params.classId);
   if (!isValidId(schoolClass)) throw new ApiError(400, 'classId is not valid');
+  await assertTeachesInClass(req.user, schoolClass);
 
   const date = req.query.date;
   if (!isValidDate(date)) throw new ApiError(400, 'date query must look like YYYY-MM-DD');
-  const subjectId = readOptionalId(req.query.subject, 'subject');
+  const subjectId = optionalId(req.query.subject, 'subject');
 
   const attendance = await getAttendanceByClassAndDate(schoolClass, date, subjectId);
   if (!attendance) throw new ApiError(404, 'No attendance marked for this day');
@@ -85,21 +75,25 @@ export const getClassAttendance = async (req: Request, res: Response): Promise<v
 };
 
 export const getStudentAttendance = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
   const studentId = String(req.params.studentId);
   if (!isValidId(studentId)) throw new ApiError(400, 'studentId is not valid');
+  await assertCanViewStudent(req.user, studentId);
 
-  const from = readOptionalDate(req.query.from, 'from');
-  const to = readOptionalDate(req.query.to, 'to');
+  const from = optionalDate(req.query.from, 'from');
+  const to = optionalDate(req.query.to, 'to');
   if (from && to && from > to) throw new ApiError(400, 'from must not be after to');
 
   const result = await getAttendanceByStudent(studentId, from, to);
   res.json(result);
 };
+
 export const getMyAttendanceRecords = async (req: Request, res: Response): Promise<void> => {
   if (!req.user) throw new ApiError(401, 'Authentication required');
 
-  const from = readOptionalDate(req.query.from, 'from');
-  const to = readOptionalDate(req.query.to, 'to');
+  const from = optionalDate(req.query.from, 'from');
+  const to = optionalDate(req.query.to, 'to');
   if (from && to && from > to) throw new ApiError(400, 'from must not be after to');
 
   const result = await getMyAttendance(req.user.userId, from, to);
@@ -107,12 +101,16 @@ export const getMyAttendanceRecords = async (req: Request, res: Response): Promi
 };
 
 export const getRoster = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
   const schoolClass = String(req.params.classId);
   if (!isValidId(schoolClass)) throw new ApiError(400, 'classId is not valid');
+  await assertTeachesInClass(req.user, schoolClass);
 
   const students = await getClassRoster(schoolClass);
   res.json({ students });
 };
+
 export const getAttendanceSummary = async (req: Request, res: Response): Promise<void> => {
   const date = req.query.date;
   if (!isValidDate(date)) throw new ApiError(400, 'date query must look like YYYY-MM-DD');
