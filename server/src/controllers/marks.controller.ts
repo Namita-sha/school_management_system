@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-import mongoose from 'mongoose';
 import { ApiError } from '../utils/ApiError';
 import {
   saveMarks,
@@ -13,17 +12,12 @@ import {
   deleteMark as deleteMarkRow,
   MarkRecordInput,
 } from '../services/marks.service';
-import { assertCanViewClass } from '../services/teacherPortal.service';
-
-
-const isValidId = (value: unknown): value is string =>
-  typeof value === 'string' && mongoose.isValidObjectId(value);
-
-const isFilledText = (value: unknown): value is string =>
-  typeof value === 'string' && value.trim().length > 0;
-
-const isNumber = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value);
+import {
+  assertCanViewClass,
+  assertCanViewStudent,
+  assertCanViewSubjectMarks,
+} from '../services/teacherPortal.service';
+import { isValidId, isFilledText, isNumber, optionalId } from '../utils/validate';
 
 export const enterMarks = async (req: Request, res: Response): Promise<void> => {
   if (!req.user) throw new ApiError(401, 'Authentication required');
@@ -63,8 +57,11 @@ export const enterMarks = async (req: Request, res: Response): Promise<void> => 
 };
 
 export const getSubjectMarks = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
   const subjectId = String(req.params.subjectId);
   if (!isValidId(subjectId)) throw new ApiError(400, 'subjectId is not valid');
+  await assertCanViewSubjectMarks(req.user, subjectId);
 
   const examName = req.query.examName;
   if (!isFilledText(examName)) throw new ApiError(400, 'examName query is required');
@@ -74,8 +71,11 @@ export const getSubjectMarks = async (req: Request, res: Response): Promise<void
 };
 
 export const getStudentMarks = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
   const studentId = String(req.params.studentId);
   if (!isValidId(studentId)) throw new ApiError(400, 'studentId is not valid');
+  await assertCanViewStudent(req.user, studentId);
 
   const result = await getMarksByStudent(studentId);
   res.json(result);
@@ -86,11 +86,6 @@ export const getMyMarksRecords = async (req: Request, res: Response): Promise<vo
 
   const result = await getMyMarks(req.user.userId);
   res.json(result);
-};
-const optionalId = (value: unknown, label: string): string | undefined => {
-  if (value === undefined || value === '') return undefined;
-  if (!isValidId(value)) throw new ApiError(400, `${label} is not valid`);
-  return value;
 };
 
 export const getAllMarks = async (req: Request, res: Response): Promise<void> => {

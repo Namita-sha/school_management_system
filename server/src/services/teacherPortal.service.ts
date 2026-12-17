@@ -35,6 +35,74 @@ export const assertCanViewClass = async (
   }
 };
 
+const getTeachingClassIds = async (userId: string): Promise<Set<string>> => {
+  const [{ classes }, subjects] = await Promise.all([
+    getMyClassDocs(userId),
+    Subject.find({ teacher: userId, isActive: true }).select('schoolClass').lean(),
+  ]);
+
+  const ids = new Set(classes.map((c) => String(c._id)));
+  subjects.forEach((s) => {
+    if (s.schoolClass) ids.add(String(s.schoolClass));
+  });
+  return ids;
+};
+
+export const assertTeachesInClass = async (
+  user: { userId: string; role: UserRole },
+  classId: string
+): Promise<void> => {
+  if (user.role === 'principal') return;
+  const ids = await getTeachingClassIds(user.userId);
+  if (!ids.has(classId)) throw new ApiError(403, 'You do not teach in this class');
+};
+
+export const assertCanViewStudent = async (
+  user: { userId: string; role: UserRole },
+  studentId: string
+): Promise<void> => {
+  if (user.role === 'principal') return;
+  const student = await Student.findById(studentId).select('schoolClass').lean();
+  if (!student) throw new ApiError(404, 'Student not found');
+  await assertTeachesInClass(user, String(student.schoolClass));
+};
+
+export const assertCanMarkAttendance = async (
+  user: { userId: string; role: UserRole },
+  classId: string,
+  subjectId?: string
+): Promise<void> => {
+  if (user.role === 'principal') return;
+
+  if (!subjectId) {
+    await assertCanViewClass(user, classId);
+    return;
+  }
+
+  const subject = await Subject.findOne({ _id: subjectId, isActive: true })
+    .select('teacher schoolClass')
+    .lean();
+  if (!subject) throw new ApiError(404, 'Subject not found');
+  if (String(subject.teacher) !== user.userId || String(subject.schoolClass) !== classId) {
+    throw new ApiError(403, 'You do not teach this subject in this class');
+  }
+};
+export const assertCanViewSubjectMarks = async (
+  user: { userId: string; role: UserRole },
+  subjectId: string
+): Promise<void> => {
+  if (user.role === 'principal') return;
+
+  const subject = await Subject.findById(subjectId).select('teacher schoolClass').lean();
+  if (!subject) throw new ApiError(404, 'Subject not found');
+
+  if (String(subject.teacher) === user.userId) return;
+
+  const { classes } = await getMyClassDocs(user.userId);
+  if (!classes.some((c) => String(c._id) === String(subject.schoolClass))) {
+    throw new ApiError(403, 'You do not teach this subject');
+  }
+};
 const countStudentsByClass = async (classIds: Types.ObjectId[]) => {
   const counts = await Student.aggregate<{ _id: Types.ObjectId; count: number }>([
     { $match: { schoolClass: { $in: classIds }, isDeleted: false } },
