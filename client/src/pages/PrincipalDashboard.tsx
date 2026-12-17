@@ -9,6 +9,7 @@ import {
   Plane,
   School,
   Trophy,
+  UserCheck,
   Users,
 } from 'lucide-react';
 import DashboardHome from '../components/DashboardHome';
@@ -24,6 +25,7 @@ export default function PrincipalDashboard() {
         { to: '/principal/classes', label: 'Classes', text: 'Class overview and class teachers.', icon: School },
         { to: '/principal/subjects', label: 'Subjects', text: 'Add subjects and assign teachers.', icon: BookOpen },
         { to: '/principal/attendance', label: 'Attendance', text: 'School, class and student attendance reports.', icon: CalendarCheck },
+        { to: '/principal/teacher-attendance', label: 'Teacher attendance', text: 'Mark and review teacher attendance.', icon: UserCheck },
         { to: '/principal/marks', label: 'Marks', text: 'Filter and review all marks.', icon: FileText },
         { to: '/principal/results', label: 'Exam results', text: 'Class results with ranks.', icon: Trophy },
         { to: '/principal/holidays', label: 'Holidays', text: 'Manage the school holidays.', icon: CalendarDays },

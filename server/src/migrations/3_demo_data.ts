@@ -41,7 +41,7 @@ const HOLIDAYS = [
   { title: 'Republic Day', date: '2027-01-26', description: 'National holiday' },
 ];
 
-const makeRandom = (seed: number) => () => {
+export const makeRandom = (seed: number) => () => {
   seed |= 0;
   seed = (seed + 0x6d2b79f5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -54,7 +54,7 @@ const must = <T>(value: T, message: string): NonNullable<T> => {
   return value as NonNullable<T>;
 };
 
-const schoolDays = (count: number): string[] => {
+export const schoolDays = (count: number): string[] => {
   const days: string[] = [];
   const d = new Date();
   while (days.length < count) {

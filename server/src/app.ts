@@ -14,6 +14,7 @@ import leaveRoutes from './routes/leave.routes';
 import teacherPortalRoutes from './routes/teacherPortal.routes';
 import studentPortalRoutes from './routes/studentPortal.routes';
 import classOverviewRoutes from './routes/classOverview.routes';
+import teacherAttendanceRoutes from './routes/teacherAttendance.routes';
 
 const app: Application = express();
 
@@ -34,12 +35,12 @@ app.use('/api/students', studentRoutes);
 app.use('/api/classes', classRoutes);
 app.use('/api/subjects', subjectRoutes);
 app.use('/api/attendance', attendanceRoutes);
+app.use('/api/teacher-attendance', teacherAttendanceRoutes);
 app.use('/api/marks', marksRoutes);
 app.use('/api/holidays', holidayRoutes);
 app.use('/api/leaves', leaveRoutes);
 app.use('/api/teacher-portal', teacherPortalRoutes);
 app.use('/api/student-portal', studentPortalRoutes);
-app.use('/api/class-overview', classOverviewRoutes);
 app.use('/api/class-overview', classOverviewRoutes);
 app.use(errorHandler);
 

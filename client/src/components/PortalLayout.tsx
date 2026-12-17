@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { BookOpen, Calendar, CalendarCheck, CalendarDays, ClipboardList,CalendarRange,FileText, GraduationCap, LayoutDashboard, ListChecks, Users, Plane, Trophy,School } from 'lucide-react';
+import { BookOpen, Calendar, CalendarCheck, CalendarDays, ClipboardList,CalendarRange,FileText, GraduationCap, LayoutDashboard, ListChecks, Users, Plane, Trophy,School,UserCheck  } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import type { Role } from '../types/auth';
 
@@ -11,6 +11,7 @@ const menus: Record<Role, { to: string; label: string; icon: typeof LayoutDashbo
   { to: '/principal/classes', label: 'Classes', icon: School },
   { to: '/principal/subjects', label: 'Subjects', icon: BookOpen },
   { to: '/principal/attendance', label: 'Attendance', icon: CalendarCheck },
+  { to: '/principal/teacher-attendance', label: 'Teacher attendance', icon: UserCheck },
   { to: '/principal/marks', label: 'Marks', icon: FileText },
   { to: '/principal/results', label: 'Exam results', icon: Trophy },
   { to: '/principal/holidays', label: 'Holidays', icon: CalendarDays },
@@ -22,6 +23,7 @@ const menus: Record<Role, { to: string; label: string; icon: typeof LayoutDashbo
     { to: '/teacher/students', label: 'Students', icon: Users },
     { to: '/teacher/subjects', label: 'Subjects', icon: BookOpen },
     { to: '/teacher/attendance', label: 'Attendance', icon: CalendarCheck },
+    { to: '/teacher/my-attendance', label: 'My attendance', icon: UserCheck },
     { to: '/teacher/marks', label: 'Enter marks', icon: FileText },
     { to: '/teacher/marks-list', label: 'Marks list', icon: ListChecks },
     { to: '/teacher/holidays', label: 'Holidays', icon: CalendarDays },
