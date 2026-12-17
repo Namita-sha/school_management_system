@@ -1,20 +1,15 @@
-
 import mongoose from 'mongoose';
 import { connectDB } from '../config/db';
-import { SchoolClass } from '../models/Class';
+import { seedClasses } from '../migrations/2_classes';
 
-const run = async () => {
+const run = async (): Promise<void> => {
   await connectDB();
-
-  for (let grade = 1; grade <= 12; grade++) {
-    await SchoolClass.updateOne(
-      { grade },
-      { $setOnInsert: { classTeacher: null } },
-      { upsert: true }
-    );
-  }
-
-  console.log('Classes in database:', await SchoolClass.countDocuments());
+  await seedClasses();
 };
 
-run().finally(() => mongoose.disconnect());
+run()
+  .catch((error) => {
+    console.error('Seed failed:', error);
+    process.exitCode = 1;
+  })
+  .finally(() => mongoose.disconnect());
