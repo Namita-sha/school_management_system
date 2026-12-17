@@ -1,16 +1,11 @@
 import { Teacher } from '../models/Teacher';
 import { getNamesByUserIds } from '../utils/profileNames';
 import { Request, Response } from 'express';
-import mongoose, { Types } from 'mongoose';
+import { Types } from 'mongoose';
 import { Subject } from '../models/Subject';
 import { SchoolClass } from '../models/Class';
 import { ApiError } from '../utils/ApiError';
-
-const isFilledText = (value: unknown): value is string =>
-  typeof value === 'string' && value.trim().length > 0;
-
-const isValidId = (value: unknown): value is string =>
-  typeof value === 'string' && mongoose.isValidObjectId(value);
+import { isValidId, isFilledText } from '../utils/validate';
 
 const isDuplicateKeyError = (err: unknown): boolean =>
   typeof err === 'object' && err !== null && (err as { code?: number }).code === 11000;

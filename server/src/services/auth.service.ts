@@ -6,7 +6,7 @@ import { ApiError } from '../utils/ApiError';
 
 export const loginUser = async (uid: string, password: string, portal: UserRole) => {
   const user = await User.findOne({ uid: uid.toLowerCase().trim() }).select('+passwordHash');
-                            //first doc that matches uid                + means include it as weel as normal fields, because we set select:false in schema for passwordHash
+                            
   const passwordOk = user ? await bcrypt.compare(password, user.passwordHash) : false;
 
   if (!user || !passwordOk || !user.isActive || user.role !== portal) {//last makes student not enter through admin page

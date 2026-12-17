@@ -7,10 +7,18 @@ export const errorHandler = (
   res: Response,
   _next: NextFunction
 ): void => {
-  if (err instanceof ApiError) { //checks whether this error was created from our class that separates error we throw on purpose
+  if (err instanceof ApiError) { //errors we threw on purpose
     res.status(err.statusCode).json({ message: err.message });
     return;
   }
+
+  // errors raised by Express itself, for example a request body that is not valid JSON
+  const status = (err as { status?: number }).status;
+  if (typeof status === 'number' && status >= 400 && status < 500) {
+    res.status(status).json({ message: 'Invalid request' });
+    return;
+  }
+
   console.error(err);//logs real error for you to read
   res.status(500).json({ message: 'Internal server error' });
 };

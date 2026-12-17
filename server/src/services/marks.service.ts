@@ -34,11 +34,7 @@ export const saveMarks = async (input: SaveMarksInput) => {
   const subjectDoc = await Subject.findOne({ _id: subject, isActive: true });
   if (!subjectDoc) throw new ApiError(404, 'Subject not found');
 
-  if (
-    markerRole === 'teacher' &&
-    subjectDoc.teacher &&
-    subjectDoc.teacher.toString() !== markedBy
-  ) {
+  if (markerRole === 'teacher' && String(subjectDoc.teacher) !== markedBy) {
     throw new ApiError(403, 'You are not the teacher of this subject');
   }
 
