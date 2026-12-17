@@ -1,11 +1,9 @@
-import mongoose, { Types } from 'mongoose';
+import { Types } from 'mongoose';
+import { isValidId } from '../utils/validate';
 import { AttendanceStatus } from '../models/Attendance';
 import { Holiday } from '../models/Holiday';
 import { Teacher } from '../models/Teacher';
-import {
-  ITeacherAttendanceRecord,
-  TeacherAttendance,
-} from '../models/TeacherAttendance';
+import { ITeacherAttendanceRecord, TeacherAttendance } from '../models/TeacherAttendance';
 import { ApiError } from '../utils/ApiError';
 
 export interface TeacherRecordInput {
@@ -54,7 +52,7 @@ export const saveTeacherAttendance = async (input: SaveTeacherAttendanceInput) =
   return TeacherAttendance.findOneAndUpdate(
     { date },
     { $set: { records: recordDocs, markedBy: new Types.ObjectId(markedBy) } },
-    { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+    { returnDocument: 'after', upsert: true, runValidators: true, setDefaultsOnInsert: true }
   );
 };
 
@@ -107,7 +105,7 @@ export const getTeacherAttendanceByDate = async (date: string) => {
 };
 
 export const getAttendanceByTeacher = async (teacherId: string, from?: string, to?: string) => {
-  const teacher = mongoose.isValidObjectId(teacherId)
+  const teacher = isValidId(teacherId)
     ? await Teacher.findById(teacherId).select('name employeeId department').lean()
     : null;
   if (!teacher) throw new ApiError(404, 'Teacher not found');
@@ -129,11 +127,16 @@ export const getAttendanceByTeacher = async (teacherId: string, from?: string, t
     return record ? [{ date: page.date, status: record.status }] : [];
   });
 
+  const present = days.filter((d) => d.status === 'present').length;
+  const absent = days.filter((d) => d.status === 'absent').length;
+  const late = days.filter((d) => d.status === 'late').length;
+
   const summary = {
     total: days.length,
-    present: days.filter((d) => d.status === 'present').length,
-    absent: days.filter((d) => d.status === 'absent').length,
-    late: days.filter((d) => d.status === 'late').length,
+    present,
+    absent,
+    late,
+    percentage: attendedPercent(present, late, days.length),
   };
 
   return {
