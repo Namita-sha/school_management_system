@@ -34,6 +34,7 @@ import MyCalendarPage from '../pages/MyCalendarPage';
 import ClassOverviewPage from '../pages/ClassOverviewPage';
 import HolidayCalendarPage from '../pages/HolidayCalendarPage';
 import TeacherAttendancePage from '../pages/TeacherAttendancePage';
+import MyTeacherAttendancePage from '../pages/MyTeacherAttendancePage';
 
 export default function AppRoutes() {
   return (
@@ -68,6 +69,7 @@ export default function AppRoutes() {
         <Route element={<PortalLayout />}>
         <Route path="/teacher" element={<TeacherDashboard />} />
         <Route path="/teacher/attendance" element={<MarkAttendancePage />} />
+        <Route path="/teacher/my-attendance" element={<MyTeacherAttendancePage />} />
         <Route path="/teacher/marks" element={<EnterMarksPage />} />
         <Route path="/teacher/leaves" element={<LeavesPage />} />
         <Route path="/teacher/class" element={<MyClassPage />} />

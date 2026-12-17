@@ -27,7 +27,7 @@ export interface TeacherDaySheet {
 
 export interface TeacherAttendanceData {
   teacher: TeacherOption;
-  summary: { total: number; present: number; absent: number; late: number };
+    summary: { total: number; present: number; absent: number; late: number; percentage: number };
   days: { date: string; status: DayStatus }[];
 }
 

@@ -23,6 +23,7 @@ const menus: Record<Role, { to: string; label: string; icon: typeof LayoutDashbo
     { to: '/teacher/students', label: 'Students', icon: Users },
     { to: '/teacher/subjects', label: 'Subjects', icon: BookOpen },
     { to: '/teacher/attendance', label: 'Attendance', icon: CalendarCheck },
+    { to: '/teacher/my-attendance', label: 'My attendance', icon: UserCheck },
     { to: '/teacher/marks', label: 'Enter marks', icon: FileText },
     { to: '/teacher/marks-list', label: 'Marks list', icon: ListChecks },
     { to: '/teacher/holidays', label: 'Holidays', icon: CalendarDays },

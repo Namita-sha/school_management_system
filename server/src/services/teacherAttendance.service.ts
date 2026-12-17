@@ -17,10 +17,15 @@ export interface SaveTeacherAttendanceInput {
   markedBy: string;
 }
 
-const todayString = (): string => new Date().toISOString().slice(0, 10);
+const pad = (n: number): string => String(n).padStart(2, '0');
+
+const todayString = (): string => {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
 
 const attendedPercent = (present: number, late: number, total: number): number =>
-  total > 0 ? Math.round(((present + late) / total) * 1000) / 10 : 0; // late counts as attended
+  total > 0 ? Math.round(((present + late) / total) * 1000) / 10 : 0; 
 
 export const saveTeacherAttendance = async (input: SaveTeacherAttendanceInput) => {
   const { date, records, markedBy } = input;

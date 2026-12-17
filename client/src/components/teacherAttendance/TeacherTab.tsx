@@ -86,11 +86,6 @@ export default function TeacherTab() {
   }, [shown]);
 
   const summary = shown?.summary;
-  const percentage =
-    summary && summary.total > 0
-      ? Math.round(((summary.present + summary.late) / summary.total) * 1000) / 10
-      : null;
-
   return (
     <div>
       <div className="mt-4 flex flex-wrap gap-3">
@@ -123,7 +118,7 @@ export default function TeacherTab() {
               { label: 'Present', value: String(summary.present) },
               { label: 'Absent', value: String(summary.absent) },
               { label: 'Late', value: String(summary.late) },
-              { label: 'Attendance', value: percentage === null ? '-' : `${percentage}%` },
+                            { label: 'Attendance', value: summary.total > 0 ? `${summary.percentage}%` : '-' },
             ]}
           />
           <div className="mt-6 max-w-2xl">
