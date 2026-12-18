@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { deleteMarkEntry, getAllMarks, getExamNames, updateMarkEntry } from '../services/marksReportApi';
 import { getMySubjects } from '../services/teacherPortalApi';
 import type { ReportMark } from '../types/marksReport';
 import type { MySubject } from '../types/teacherPortal';
+import Pager from '../components/Pager';
 
+const PAGE_SIZE = 10;
 const selectClass =
   'rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-sky-main';
 
@@ -16,6 +18,9 @@ export default function TeacherMarksListPage() {
   const [exams, setExams] = useState<string[]>([]);
   const [subject, setSubject] = useState('');
   const [examName, setExamName] = useState('');
+  const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState<'newest' | 'high' | 'low' | 'name'>('newest');
+  const [page, setPage] = useState(1);
   const [marks, setMarks] = useState<ReportMark[]>([]);
 
   const [editingId, setEditingId] = useState('');
@@ -103,12 +108,37 @@ export default function TeacherMarksListPage() {
     }
   };
 
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = marks.filter(
+      (m) =>
+        !q ||
+        m.student?.name.toLowerCase().includes(q) ||
+        m.student?.admissionNumber.toLowerCase().includes(q)
+    );
+    if (sortBy === 'high') list.sort((a, b) => b.percentage - a.percentage);
+    if (sortBy === 'low') list.sort((a, b) => a.percentage - b.percentage);
+    if (sortBy === 'name') list.sort((a, b) => (a.student?.name ?? '').localeCompare(b.student?.name ?? ''));
+    return list;
+  }, [marks, search, sortBy]);
+
+  const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount);
+  const rows = visible.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
   return (
     <div>
       <h1 className="font-display text-2xl text-sky-deep">Marks list</h1>
 
       <div className="mt-4 flex flex-wrap gap-3">
-        <select value={subject} onChange={(e) => setSubject(e.target.value)} className={selectClass}>
+        <select
+          value={subject}
+          onChange={(e) => {
+            setSubject(e.target.value);
+            setPage(1);
+          }}
+          className={selectClass}
+        >
           <option value="">All my subjects</option>
           {subjects.map((s) => (
             <option key={s._id} value={s._id}>
@@ -116,7 +146,14 @@ export default function TeacherMarksListPage() {
             </option>
           ))}
         </select>
-        <select value={examName} onChange={(e) => setExamName(e.target.value)} className={selectClass}>
+        <select
+          value={examName}
+          onChange={(e) => {
+            setExamName(e.target.value);
+            setPage(1);
+          }}
+          className={selectClass}
+        >
           <option value="">All exams</option>
           {exams.map((name) => (
             <option key={name} value={name}>
@@ -124,14 +161,33 @@ export default function TeacherMarksListPage() {
             </option>
           ))}
         </select>
+        <input
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+          placeholder="Search student or admission no."
+          className={`${selectClass} w-full sm:w-64`}
+        />
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as 'newest' | 'high' | 'low' | 'name')}
+          className={selectClass}
+        >
+          <option value="newest">Newest first</option>
+          <option value="high">Highest percentage</option>
+          <option value="low">Lowest percentage</option>
+          <option value="name">Student name</option>
+        </select>
       </div>
 
       {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {message && <p className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-700">{message}</p>}
       {loading && <p className="mt-4 text-muted">Loading...</p>}
-      {!loading && !error && marks.length === 0 && <p className="mt-4 text-muted">No marks found.</p>}
+      {!loading && !error && visible.length === 0 && <p className="mt-4 text-muted">No marks found.</p>}
 
-      {marks.length > 0 && (
+      {rows.length > 0 && (
         <div className="mt-4 overflow-x-auto rounded-lg border border-line bg-white">
           <table className="w-full text-left text-sm">
             <thead className="bg-brand-soft text-brand">
@@ -146,7 +202,7 @@ export default function TeacherMarksListPage() {
               </tr>
             </thead>
             <tbody>
-              {marks.map((m) => (
+              {rows.map((m) => (
                 <tr key={m._id} className="border-t border-line">
                   <td className="px-4 py-3">
                     <p className="font-medium">{m.student?.name ?? '-'}</p>
@@ -202,6 +258,8 @@ export default function TeacherMarksListPage() {
           </table>
         </div>
       )}
+
+      <Pager page={safePage} pageCount={pageCount} total={visible.length} label="records" onPage={setPage} />
     </div>
   );
 }
