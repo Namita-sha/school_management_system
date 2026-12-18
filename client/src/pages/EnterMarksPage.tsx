@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
-import { getClasses } from '../services/studentApi';
-import { getRoster, getSubjectsForClass } from '../services/attendanceApi';
+import { getRoster } from '../services/attendanceApi';
+import { getMySubjects } from '../services/teacherPortalApi';
 import { getSubjectMarks, saveMarks } from '../services/marksApi';
-import type { RosterStudent, SubjectOption } from '../types/attendance';
-import type { SchoolClass } from '../types/schoolClass';
+import type { RosterStudent } from '../types/attendance';
+import type { MySubject } from '../types/teacherPortal';
 import useQueryState from '../hooks/useQueryState';
 
 const examOptions = ['Unit Test 1', 'Unit Test 2', 'Mid Term', 'Final Exam'];
@@ -16,8 +16,7 @@ export default function EnterMarksPage() {
   const subjectId = get('subject');
   const examName = get('exam');
 
-  const [classes, setClasses] = useState<SchoolClass[]>([]);
-  const [subjects, setSubjects] = useState<SubjectOption[]>([]);
+  const [mySubjects, setMySubjects] = useState<MySubject[]>([]);
   const [maxMarks, setMaxMarks] = useState('50');
 
   const [students, setStudents] = useState<RosterStudent[]>([]);
@@ -29,20 +28,29 @@ export default function EnterMarksPage() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
+  // only the classes of this teacher's own subjects
+  const classes = Array.from(
+    new Map(
+      mySubjects.flatMap((s) => (s.schoolClass ? [[s.schoolClass._id, s.schoolClass] as const] : []))
+    ).values()
+  ).sort((a, b) => a.grade - b.grade);
+
+  // only this teacher's subjects in the chosen class
+  const subjects = mySubjects.filter((s) => s.schoolClass?._id === classId);
+
   useEffect(() => {
-    const loadClasses = async () => {
+    const loadSubjects = async () => {
       try {
-        setClasses(await getClasses());
+        setMySubjects(await getMySubjects());
       } catch {
-        setError('Could not load classes');
+        setError('Could not load your subjects');
       }
     };
-    loadClasses();
+    loadSubjects();
   }, []);
 
   useEffect(() => {
     if (!classId) {
-      setSubjects([]);
       setStudents([]);
       return;
     }
@@ -51,12 +59,8 @@ export default function EnterMarksPage() {
       setLoading(true);
       setError('');
       try {
-        const [subjectList, roster] = await Promise.all([
-          getSubjectsForClass(classId),
-          getRoster(classId),
-        ]);
+        const roster = await getRoster(classId);
         if (cancelled) return;
-        setSubjects(subjectList);
         setStudents(roster);
         setMarks({});
       } catch {

@@ -1,14 +1,9 @@
 import { useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
-import { getClasses } from '../services/studentApi';
-import {
-  getRoster,
-  getSavedAttendance,
-  getSubjectsForClass,
-  saveAttendance,
-} from '../services/attendanceApi';
-import type { AttendanceStatus, RosterStudent, SubjectOption } from '../types/attendance';
-import type { SchoolClass } from '../types/schoolClass';
+import { getMyClasses, getMySubjects } from '../services/teacherPortalApi';
+import type { MySubject } from '../types/teacherPortal';
+import { getRoster, getSavedAttendance, saveAttendance } from '../services/attendanceApi';
+import type { AttendanceStatus, RosterStudent } from '../types/attendance';
 
 const todayString = () => {
   const d = new Date();
@@ -24,8 +19,8 @@ const STATUS_OPTIONS: { value: AttendanceStatus; label: string; active: string }
 ];
 
 export default function MarkAttendancePage() {
-  const [classes, setClasses] = useState<SchoolClass[]>([]);
-  const [subjects, setSubjects] = useState<SubjectOption[]>([]);
+  const [homeClasses, setHomeClasses] = useState<{ _id: string; grade: number }[]>([]);
+  const [mySubjects, setMySubjects] = useState<MySubject[]>([]);
   const [classId, setClassId] = useState('');
   const [subjectId, setSubjectId] = useState('');
   const [date, setDate] = useState(todayString());
@@ -40,30 +35,28 @@ export default function MarkAttendancePage() {
   const [message, setMessage] = useState('');
 
   useEffect(() => {
-    const loadClasses = async () => {
+    const load = async () => {
       try {
-        setClasses(await getClasses());
+        const [mine, subs] = await Promise.all([getMyClasses(), getMySubjects()]);
+        setHomeClasses(mine.classes);
+        setMySubjects(subs);
       } catch {
-        setError('Could not load classes');
+        setError('Could not load your classes');
       }
     };
-    loadClasses();
+    load();
   }, []);
 
-  useEffect(() => {
-    if (!classId) {
-      setSubjects([]);
-      return;
-    }
-    const loadSubjects = async () => {
-      try {
-        setSubjects(await getSubjectsForClass(classId));
-      } catch {
-        setSubjects([]);
-      }
-    };
-    loadSubjects();
-  }, [classId]);
+  // classes where I am class teacher, plus classes where I teach a subject
+  const classes = Array.from(
+    new Map([
+      ...homeClasses.map((c) => [c._id, c] as const),
+      ...mySubjects.flatMap((s) => (s.schoolClass ? [[s.schoolClass._id, s.schoolClass] as const] : [])),
+    ]).values()
+  ).sort((a, b) => a.grade - b.grade);
+
+  const subjects = mySubjects.filter((s) => s.schoolClass?._id === classId);
+  const isHomeClass = homeClasses.some((c) => c._id === classId);
 
   useEffect(() => {
     if (!classId || !date) {
@@ -141,9 +134,11 @@ export default function MarkAttendancePage() {
       });
       setAlreadyMarked(true);
       setMessage('Attendance saved');
-        } catch (err) {
+    } catch (err) {
       setError(
-        isAxiosError(err) ? (err.response?.data?.message ?? 'Could not save attendance') : 'Could not save attendance'
+        isAxiosError(err)
+          ? (err.response?.data?.message ?? 'Could not save attendance')
+          : 'Could not save attendance'
       );
     } finally {
       setSaving(false);
@@ -177,7 +172,11 @@ export default function MarkAttendancePage() {
           disabled={!classId}
           className="rounded-lg border border-line bg-white px-3 py-2 text-sm disabled:opacity-50"
         >
-          <option value="">Whole day (no subject)</option>
+          {isHomeClass ? (
+            <option value="">Whole day (no subject)</option>
+          ) : (
+            <option value="">Choose a subject</option>
+          )}
           {subjects.map((s) => (
             <option key={s._id} value={s._id}>
               {s.name} ({s.code})
