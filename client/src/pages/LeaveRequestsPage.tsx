@@ -2,6 +2,9 @@
 import { isAxiosError } from 'axios';
 import { decideLeave, getAllLeaves } from '../services/leaveApi';
 import type { Leave, LeaveStatus } from '../types/leave';
+import { useAuth } from '../context/AuthContext';
+import { getClasses } from '../services/studentApi';
+import { getMyClasses } from '../services/teacherPortalApi';
 
 const badgeClass: Record<LeaveStatus, string> = {
   pending: 'bg-yellow-100 text-yellow-800',
@@ -34,13 +37,32 @@ export default function LeaveRequestsPage() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+    const { user } = useAuth();
+  const [classId, setClassId] = useState('');
+  const [classOptions, setClassOptions] = useState<{ _id: string; grade: number }[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadClasses = async () => {
+      try {
+        const list = user?.role === 'teacher' ? (await getMyClasses()).classes : await getClasses();
+        if (!cancelled) setClassOptions(list);
+      } catch {
+        if (!cancelled) setClassOptions([]);
+      }
+    };
+    loadClasses();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.role]);
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
       try {
-        const data = await getAllLeaves(status || undefined);
+        const data = await getAllLeaves(status || undefined, classId || undefined);
         if (!cancelled) setLeaves(data);
       } catch {
         if (!cancelled) setError('Could not load leave requests');
@@ -52,7 +74,7 @@ export default function LeaveRequestsPage() {
     return () => {
       cancelled = true;
     };
-  }, [status, reloadKey]);
+  }, [status, classId, reloadKey]);
 
   const handleDecision = async (l: Leave, decision: 'approved' | 'rejected') => {
     setError('');
@@ -75,6 +97,20 @@ export default function LeaveRequestsPage() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl text-sky-deep">Leave requests</h1>
+                <div className="flex gap-3">
+          <select
+            value={classId}
+            onChange={(e) => setClassId(e.target.value)}
+            className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
+          >
+            <option value="">All classes</option>
+            {classOptions.map((c) => (
+              <option key={c._id} value={c._id}>
+                Class {c.grade}
+              </option>
+            ))}
+          </select>
+    
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value as LeaveStatus | '')}
@@ -85,6 +121,7 @@ export default function LeaveRequestsPage() {
           <option value="rejected">Rejected</option>
           <option value="">All</option>
         </select>
+      </div>
       </div>
 
       {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -100,6 +137,7 @@ export default function LeaveRequestsPage() {
               <tr>
                 <th className="px-4 py-3">Applicant</th>
                 <th className="px-4 py-3">Role</th>
+                <th className="px-4 py-3">Class</th>
                 <th className="px-4 py-3">Dates</th>
                 <th className="px-4 py-3">Reason</th>
                 <th className="px-4 py-3">Status</th>
@@ -111,6 +149,7 @@ export default function LeaveRequestsPage() {
                 <tr key={l._id} className="border-t border-line align-top">
                   <td className="px-4 py-3">{applicantLabel(l)}</td>
                   <td className="px-4 py-3 capitalize">{l.applicantRole}</td>
+                  <td className="px-4 py-3">{l.classGrade ? `Class ${l.classGrade}` : '-'}</td>
                   <td className="whitespace-nowrap px-4 py-3">
                     {formatDate(l.fromDate)} to {formatDate(l.toDate)}
                   </td>
