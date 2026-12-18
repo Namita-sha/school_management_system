@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { getClasses } from '../services/studentApi';
 import { getSubjectOptions, getSubjects } from '../services/subjectApi';
-import { getAllMarks, getExamNames } from '../services/marksReportApi';
+import { deleteMarkEntry, getAllMarks, getExamNames, updateMarkEntry } from '../services/marksReportApi';
 import type { MarksFilters, ReportMark } from '../types/marksReport';
 import type { SchoolClass } from '../types/schoolClass';
 import type { Subject, TeacherOption } from '../types/subject';
 
 const PAGE_SIZE = 10;
+const PASS_PERCENT = 40;
 const emptyFilters: MarksFilters = { schoolClass: '', subject: '', examName: '', teacher: '' };
 
 type SortKey = 'newest' | 'high' | 'low' | 'name';
@@ -35,6 +36,10 @@ export default function MarksOverviewPage() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const [editingId, setEditingId] = useState('');
+  const [editValue, setEditValue] = useState('');
 
   // Dropdown lists: loaded once
   useEffect(() => {
@@ -74,7 +79,7 @@ export default function MarksOverviewPage() {
     return () => {
       cancelled = true;
     };
-  }, [filters]);
+  }, [filters, reloadKey]);
 
   const changeFilter = (key: keyof MarksFilters, value: string) => {
     setPage(1);
@@ -90,6 +95,47 @@ export default function MarksOverviewPage() {
     setSearch('');
     setSortBy('newest');
     setPage(1);
+  };
+
+  const startEdit = (m: ReportMark) => {
+    setMessage('');
+    setError('');
+    setEditingId(m._id);
+    setEditValue(String(m.marksObtained));
+  };
+
+  const saveEdit = async (m: ReportMark) => {
+    const value = Number(editValue);
+    if (editValue === '' || !Number.isFinite(value) || value < 0) {
+      setError('Marks must be a number, 0 or more');
+      return;
+    }
+    if (value > m.maxMarks) {
+      setError(`Marks cannot be more than ${m.maxMarks}`);
+      return;
+    }
+    setError('');
+    try {
+      await updateMarkEntry(m._id, value);
+      setEditingId('');
+      setMessage('Marks updated');
+      setReloadKey((k) => k + 1);
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
+
+  const handleDelete = async (m: ReportMark) => {
+    if (!window.confirm(`Delete ${m.student?.name ?? 'this'} marks for ${m.examName}?`)) return;
+    setError('');
+    setMessage('');
+    try {
+      await deleteMarkEntry(m._id);
+      setMessage('Marks entry deleted');
+      setReloadKey((k) => k + 1);
+    } catch (err) {
+      setError(errorText(err));
+    }
   };
 
   const subjectOptions = useMemo(
@@ -185,6 +231,7 @@ export default function MarksOverviewPage() {
       </div>
 
       {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {message && <p className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-700">{message}</p>}
       {loading && <p className="mt-4 text-muted">Loading...</p>}
       {!loading && !error && visible.length === 0 && <p className="mt-4 text-muted">No marks found.</p>}
 
@@ -199,7 +246,9 @@ export default function MarksOverviewPage() {
                 <th className="px-4 py-3">Exam</th>
                 <th className="px-4 py-3">Marks</th>
                 <th className="px-4 py-3">%</th>
+                <th className="px-4 py-3">Result</th>
                 <th className="px-4 py-3">Entered by</th>
+                <th className="px-4 py-3">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -215,12 +264,58 @@ export default function MarksOverviewPage() {
                   <td className="px-4 py-3">{m.subject?.name ?? '-'}</td>
                   <td className="whitespace-nowrap px-4 py-3">{m.examName}</td>
                   <td className="whitespace-nowrap px-4 py-3">
-                    {m.marksObtained} / {m.maxMarks}
+                    {editingId === m._id ? (
+                      <span className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          min={0}
+                          max={m.maxMarks}
+                          value={editValue}
+                          onChange={(e) => setEditValue(e.target.value)}
+                          className="w-20 rounded-lg border border-line px-2 py-1 text-sm"
+                        />
+                        / {m.maxMarks}
+                      </span>
+                    ) : (
+                      `${m.marksObtained} / ${m.maxMarks}`
+                    )}
                   </td>
                   <td className={`whitespace-nowrap px-4 py-3 font-medium ${percentClass(m.percentage)}`}>
                     {m.percentage}%
                   </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`rounded-full px-2 py-1 text-xs font-medium ${
+                        m.percentage >= PASS_PERCENT ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                      }`}
+                    >
+                      {m.percentage >= PASS_PERCENT ? 'Pass' : 'Fail'}
+                    </span>
+                  </td>
                   <td className="px-4 py-3">{m.markedBy?.name ?? m.markedBy?.uid ?? '-'}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex gap-3 text-xs">
+                      {editingId === m._id ? (
+                        <>
+                          <button onClick={() => saveEdit(m)} className="text-sky-main hover:underline">
+                            Save
+                          </button>
+                          <button onClick={() => setEditingId('')} className="text-muted hover:underline">
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button onClick={() => startEdit(m)} className="text-sky-main hover:underline">
+                            Edit
+                          </button>
+                          <button onClick={() => handleDelete(m)} className="text-red-600 hover:underline">
+                            Delete
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
