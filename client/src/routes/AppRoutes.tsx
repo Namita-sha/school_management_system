@@ -72,6 +72,7 @@ export default function AppRoutes() {
         <Route path="/teacher/my-attendance" element={<MyTeacherAttendancePage />} />
         <Route path="/teacher/marks" element={<EnterMarksPage />} />
         <Route path="/teacher/leaves" element={<LeavesPage />} />
+        <Route path="/teacher/leave-requests" element={<LeaveRequestsPage />} />
         <Route path="/teacher/class" element={<MyClassPage />} />
         <Route path="/teacher/students" element={<MyStudentsPage />} />
         <Route path="/teacher/subjects" element={<MySubjectsPage />} />

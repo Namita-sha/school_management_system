@@ -9,12 +9,15 @@ const inputClass =
 
 const errorText = (err: unknown) =>
   isAxiosError(err) ? (err.response?.data?.message ?? 'Something went wrong') : 'Something went wrong';
-
+const PAGE_SIZE = 10;
 export default function SubjectsPage() {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [options, setOptions] = useState<SubjectOptions | null>(null);
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('');
+  const [sortBy, setSortBy] = useState<'name' | 'code' | 'class'>('name');
+  const [order, setOrder] = useState<'asc' | 'desc'>('asc');
+  const [page, setPage] = useState(1);
   const [modal, setModal] = useState<{ subject: Subject | null } | null>(null);
 
   const [loading, setLoading] = useState(false);
@@ -66,15 +69,27 @@ export default function SubjectsPage() {
       String(a[1]).localeCompare(String(b[1]), undefined, { numeric: true })
     );
   }, [subjects]);
-
-  const filtered = useMemo(() => {
+    const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return subjects.filter((s) => {
+    const list = subjects.filter((s) => {
       const matchesText = !q || s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q);
       const matchesClass = !classFilter || s.schoolClass?._id === classFilter;
       return matchesText && matchesClass;
     });
-  }, [subjects, search, classFilter]);
+    const dir = order === 'asc' ? 1 : -1;
+    list.sort((a, b) => {
+      if (sortBy === 'code') return dir * a.code.localeCompare(b.code, undefined, { numeric: true });
+      if (sortBy === 'class') {
+        return dir * String(a.schoolClass?.grade ?? '').localeCompare(String(b.schoolClass?.grade ?? ''), undefined, { numeric: true });
+      }
+      return dir * a.name.localeCompare(b.name);
+    });
+    return list;
+  }, [subjects, search, classFilter, sortBy, order]);
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount);
+  const rows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const handleSaved = (text: string) => {
     setModal(null);
@@ -115,17 +130,32 @@ export default function SubjectsPage() {
       <div className="mt-4 flex flex-wrap gap-3">
         <input
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
           placeholder="Search by name or code"
           className={`${inputClass} w-full sm:w-64`}
         />
-        <select value={classFilter} onChange={(e) => setClassFilter(e.target.value)} className={inputClass}>
+        <select value={classFilter}           onChange={(e) => {
+            setClassFilter(e.target.value);
+            setPage(1);
+          }} className={inputClass}>
           <option value="">All classes</option>
           {classOptions.map(([id, grade]) => (
             <option key={id} value={id}>
               Class {grade}
             </option>
           ))}
+        </select>
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value as 'name' | 'code' | 'class')} className={inputClass}>
+          <option value="name">Sort by name</option>
+          <option value="code">Sort by code</option>
+          <option value="class">Sort by class</option>
+        </select>
+        <select value={order} onChange={(e) => setOrder(e.target.value as 'asc' | 'desc')} className={inputClass}>
+          <option value="asc">Ascending</option>
+          <option value="desc">Descending</option>
         </select>
       </div>
 
@@ -148,7 +178,7 @@ export default function SubjectsPage() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((s) => (
+              {rows.map((s) => (
                 <tr key={s._id} className="border-t border-line">
                   <td className="px-4 py-3 font-medium">{s.name}</td>
                   <td className="whitespace-nowrap px-4 py-3">{s.code}</td>
@@ -185,7 +215,30 @@ export default function SubjectsPage() {
           </table>
         </div>
       )}
-
+      {filtered.length > PAGE_SIZE && (
+        <div className="mt-4 flex items-center justify-between text-sm text-muted">
+          <span>{filtered.length} subjects</span>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setPage(safePage - 1)}
+              disabled={safePage <= 1}
+              className="rounded-lg border border-line bg-white px-3 py-1.5 disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <span>
+              Page {safePage} of {pageCount}
+            </span>
+            <button
+              onClick={() => setPage(safePage + 1)}
+              disabled={safePage >= pageCount}
+              className="rounded-lg border border-line bg-white px-3 py-1.5 disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
       {modal && options && (
         <SubjectFormModal
           subject={modal.subject}

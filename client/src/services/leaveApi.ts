@@ -16,8 +16,11 @@ export const cancelLeave = async (id: string) => {
   return res.data;
 };
 
-export const getAllLeaves = async (status?: LeaveStatus): Promise<Leave[]> => {
-  const res = await api.get<{ leaves: Leave[] }>('/leaves', { params: status ? { status } : {} });
+export const getAllLeaves = async (status?: LeaveStatus, classId?: string): Promise<Leave[]> => {
+  const params: Record<string, string> = {};
+  if (status) params.status = status;
+  if (classId) params.classId = classId;
+  const res = await api.get<{ leaves: Leave[] }>('/leaves', { params });
   return res.data.leaves;
 };
 

@@ -3,9 +3,11 @@ import ClassView from '../components/attendanceReports/ClassView';
 import ExamResultsPage from './ExamResultsPage';
 import { getMyClasses } from '../services/teacherPortalApi';
 import type { MyClassesResponse } from '../types/teacherPortal';
+import StudentView from '../components/attendanceReports/StudentView';
 
 const TABS = [
   { key: 'attendance', label: 'Attendance' },
+  { key: 'student', label: 'Student attendance' },
   { key: 'results', label: 'Exam results' },
 ] as const;
 
@@ -66,6 +68,7 @@ export default function MyClassPage() {
           </div>
 
           {tab === 'attendance' && <ClassView fixedClasses={data.classes} />}
+          {tab === 'student' && <StudentView fixedClasses={data.classes} />}
           {tab === 'results' && <ExamResultsPage fixedClasses={data.classes} />}
         </>
       )}

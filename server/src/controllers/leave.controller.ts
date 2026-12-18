@@ -1,5 +1,4 @@
 ﻿import { Request, Response } from 'express';
-import mongoose from 'mongoose';
 import { ApiError } from '../utils/ApiError';
 import {
   applyLeave,
@@ -9,13 +8,11 @@ import {
   decideLeave,
 } from '../services/leave.service';
 import type { LeaveStatus } from '../models/Leave';
-
-const isFilledText = (value: unknown): value is string =>
-  typeof value === 'string' && value.trim().length > 0;
+import { isValidId, isFilledText, optionalId } from '../utils/validate';
 
 const readId = (value: unknown): string => {
   const id = String(value);
-  if (!mongoose.isValidObjectId(id)) throw new ApiError(400, 'id is not valid');
+    if (!isValidId(id)) throw new ApiError(400, 'id is not valid');
   return id;
 };
 
@@ -51,11 +48,15 @@ export const removeMyLeave = async (req: Request, res: Response): Promise<void> 
 };
 
 export const getAllLeaves = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
   const status = req.query.status as string | undefined;
-  if (status !== undefined && !['pending', 'approved', 'rejected'].includes(status)) {
+  if (status && !['pending', 'approved', 'rejected'].includes(status)) {
     throw new ApiError(400, 'status must be pending, approved or rejected');
   }
-  const leaves = await listAllLeaves(status as LeaveStatus | undefined);
+  const classId = optionalId(req.query.classId, 'classId');
+
+  const leaves = await listAllLeaves(req.user, (status || undefined) as LeaveStatus | undefined, classId);
   res.json({ leaves });
 };
 
@@ -72,7 +73,7 @@ export const decideOnLeave = async (req: Request, res: Response): Promise<void> 
 
   const leave = await decideLeave(
     readId(req.params.id),
-    req.user.userId,
+    req.user,
     decision,
     (note ?? '').trim()
   );

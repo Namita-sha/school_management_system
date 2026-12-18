@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getMyMarks } from '../services/marksApi';
 import type { MyMarks } from '../types/marks';
+import Pager from '../components/Pager';
 
+const PAGE_SIZE = 10;
 const selectClass = 'rounded-lg border border-line bg-white px-3 py-2 text-sm';
 
 export default function MyMarksPage() {
   const [data, setData] = useState<MyMarks | null>(null);
   const [exam, setExam] = useState('');
   const [subject, setSubject] = useState('');
+  const [sortBy, setSortBy] = useState<'subject' | 'exam' | 'high' | 'low'>('subject');
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -35,13 +39,20 @@ export default function MyMarksPage() {
     return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1]));
   }, [data]);
 
-  const rows = useMemo(
-    () =>
-      (data?.marks ?? []).filter(
-        (m) => (!exam || m.examName === exam) && (!subject || m.subject._id === subject)
-      ),
-    [data, exam, subject]
-  );
+    const rows = useMemo(() => {
+    const list = (data?.marks ?? []).filter(
+      (m) => (!exam || m.examName === exam) && (!subject || m.subject._id === subject)
+    );
+    if (sortBy === 'subject') list.sort((a, b) => a.subject.name.localeCompare(b.subject.name));
+    if (sortBy === 'exam') list.sort((a, b) => a.examName.localeCompare(b.examName, undefined, { numeric: true }));
+    if (sortBy === 'high') list.sort((a, b) => b.percentage - a.percentage);
+    if (sortBy === 'low') list.sort((a, b) => a.percentage - b.percentage);
+    return list;
+  }, [data, exam, subject, sortBy]);
+
+  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount);
+  const pageRows = rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const totalObtained = rows.reduce((sum, m) => sum + m.marksObtained, 0);
   const totalMax = rows.reduce((sum, m) => sum + m.maxMarks, 0);
@@ -64,7 +75,10 @@ export default function MyMarksPage() {
       {data && !error && (
         <>
           <div className="mt-4 flex flex-wrap gap-3">
-            <select value={exam} onChange={(e) => setExam(e.target.value)} className={selectClass}>
+            <select value={exam} onChange={(e) => {
+                setExam(e.target.value);
+                setPage(1);
+              }} className={selectClass}>
               <option value="">All exams</option>
               {exams.map((name) => (
                 <option key={name} value={name}>
@@ -72,13 +86,26 @@ export default function MyMarksPage() {
                 </option>
               ))}
             </select>
-            <select value={subject} onChange={(e) => setSubject(e.target.value)} className={selectClass}>
+            <select value={subject} onChange={(e) => {
+                setSubject(e.target.value);
+                setPage(1);
+              }} className={selectClass}>
               <option value="">All subjects</option>
               {subjects.map(([id, name]) => (
                 <option key={id} value={id}>
                   {name}
                 </option>
               ))}
+            </select>
+                        <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as 'subject' | 'exam' | 'high' | 'low')}
+              className={selectClass}
+            >
+              <option value="subject">Sort by subject</option>
+              <option value="exam">Sort by exam</option>
+              <option value="high">Highest percentage</option>
+              <option value="low">Lowest percentage</option>
             </select>
           </div>
 
@@ -105,7 +132,7 @@ export default function MyMarksPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((m) => (
+                  {pageRows.map((m) => (
                     <tr key={`${m.subject._id}-${m.examName}`} className="border-t border-line">
                       <td className="px-4 py-3">{m.subject.name}</td>
                       <td className="px-4 py-3">{m.examName}</td>
@@ -119,6 +146,7 @@ export default function MyMarksPage() {
               </table>
             </div>
           )}
+          <Pager page={safePage} pageCount={pageCount} total={rows.length} label="results" onPage={setPage} />
         </>
       )}
     </div>

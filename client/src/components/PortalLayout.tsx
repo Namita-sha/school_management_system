@@ -29,6 +29,7 @@ const menus: Record<Role, { to: string; label: string; icon: typeof LayoutDashbo
     { to: '/teacher/holidays', label: 'Holidays', icon: CalendarDays },
     { to: '/teacher/holiday-calendar', label: 'Holiday calendar', icon: Calendar },
     { to: '/teacher/leaves', label: 'Leaves', icon: Plane },
+    { to: '/teacher/leave-requests', label: 'Student leaves', icon: ClipboardList },
   ],
   student: [
     { to: '/student', label: 'Dashboard', icon: LayoutDashboard },

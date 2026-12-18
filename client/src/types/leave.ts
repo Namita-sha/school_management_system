@@ -16,6 +16,7 @@ export interface Leave {
   status: LeaveStatus;
   reviewNote?: string;
   createdAt: string;
+  classGrade?: number | null;
 }
 
 export interface LeaveForm {

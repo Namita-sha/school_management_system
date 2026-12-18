@@ -7,7 +7,6 @@ import { getHolidays } from '../../services/holidayApi';
 import { getStudentAttendance } from '../../services/attendanceReportApi';
 import type { RosterStudent } from '../../types/attendance';
 import type { DayStatus, StudentAttendance } from '../../types/attendanceReport';
-import type { SchoolClass } from '../../types/schoolClass';
 import { currentMonth, monthRange } from '../../utils/dates';
 import StatCards from './StatCards';
 
@@ -15,13 +14,16 @@ const selectClass =
   'rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-sky-main';
 
 const SEVERITY: Record<DayStatus, number> = { present: 0, late: 1, absent: 2 };
-
+interface ClassChoice {
+  _id: string;
+  grade: number | string;
+}
 const errorText = (err: unknown) =>
   isAxiosError(err) ? (err.response?.data?.message ?? 'Something went wrong') : 'Something went wrong';
 
-export default function StudentView() {
-  const [classes, setClasses] = useState<SchoolClass[]>([]);
-  const [classId, setClassId] = useState('');
+export default function StudentView({ fixedClasses }: { fixedClasses?: ClassChoice[] }) {
+  const [classes, setClasses] = useState<ClassChoice[]>(fixedClasses ?? []);
+  const [classId, setClassId] = useState(fixedClasses?.length === 1 ? fixedClasses[0]._id : '');
   const [roster, setRoster] = useState<RosterStudent[]>([]);
   const [studentId, setStudentId] = useState('');
   const [month, setMonth] = useState(currentMonth());
@@ -32,7 +34,8 @@ export default function StudentView() {
 
   const year = Number(month.slice(0, 4));
 
-  useEffect(() => {
+    useEffect(() => {
+    if (fixedClasses) return;
     let cancelled = false;
     getClasses()
       .then((list) => {
@@ -44,7 +47,7 @@ export default function StudentView() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [fixedClasses]);
 
   useEffect(() => {
     if (!classId) return;
