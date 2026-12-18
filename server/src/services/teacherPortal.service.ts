@@ -34,6 +34,10 @@ export const assertCanViewClass = async (
     throw new ApiError(403, 'You are not the class teacher of this class');
   }
 };
+export const getClassTeacherClassIds = async (userId: string): Promise<string[]> => {
+  const { classes } = await getMyClassDocs(userId);
+  return classes.map((c) => String(c._id));
+};
 
 const getTeachingClassIds = async (userId: string): Promise<Set<string>> => {
   const [{ classes }, subjects] = await Promise.all([
