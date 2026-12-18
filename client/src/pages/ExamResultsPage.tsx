@@ -68,8 +68,7 @@ export default function ExamResultsPage({ fixedClasses }: { fixedClasses?: Class
 
   return (
     <div>
-      <h1 className="font-display text-2xl text-sky-deep">Exam results</h1>
-
+    {!fixedClasses && <h1 className="font-display text-2xl text-sky-deep">Exam results</h1>}
       <div className="mt-4 flex flex-wrap gap-3">
         <select value={classId} onChange={(e) => setClassId(e.target.value)} className={selectClass}>
           <option value="">Select class</option>
