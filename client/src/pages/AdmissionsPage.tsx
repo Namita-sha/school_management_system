@@ -62,6 +62,9 @@ export default function AdmissionsPage() {
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<AdmissionStatus>('pending');
+  const [classFilter, setClassFilter] = useState('');
+  const [sortBy, setSortBy] = useState('createdAt');
+  const [order, setOrder] = useState<'asc' | 'desc'>('desc');
   const [reloadKey, setReloadKey] = useState(0);
   const [actionError, setActionError] = useState('');
   const [busyId, setBusyId] = useState('');
@@ -72,7 +75,15 @@ export default function AdmissionsPage() {
       setLoading(true);
       setError('');
       try {
-        const result = await getAdmissions({ page, limit: PAGE_SIZE, search, status });
+        const result = await getAdmissions({
+          page,
+          limit: PAGE_SIZE,
+          search,
+          status,
+          classApplied: classFilter ? Number(classFilter) : undefined,
+          sort: sortBy,
+          order,
+        });
         setRequests(result.data);
         setTotalPages(Math.max(result.totalPages, 1));
         setTotal(result.total);
@@ -83,7 +94,7 @@ export default function AdmissionsPage() {
       }
     };
     load();
-  }, [page, search, status, reloadKey]);
+    }, [page, search, status, classFilter, sortBy, order, reloadKey]);
 
   const switchStatus = (next: AdmissionStatus) => {
     setStatus(next);
@@ -173,7 +184,46 @@ export default function AdmissionsPage() {
         placeholder="Search by student name"
         className="mt-4 w-full max-w-md rounded-lg border border-line bg-white px-3 py-2 text-sm"
       />
-
+      <div className="mt-3 flex flex-wrap gap-3">
+        <select
+          value={classFilter}
+          onChange={(e) => {
+            setClassFilter(e.target.value);
+            setPage(1);
+          }}
+          className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
+        >
+          <option value="">All classes</option>
+          {Array.from({ length: 12 }, (_, i) => i + 1).map((g) => (
+            <option key={g} value={g}>
+              Class {g}
+            </option>
+          ))}
+        </select>
+        <select
+          value={sortBy}
+          onChange={(e) => {
+            setSortBy(e.target.value);
+            setPage(1);
+          }}
+          className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
+        >
+          <option value="createdAt">Sort by applied date</option>
+          <option value="studentName">Sort by name</option>
+          <option value="classApplied">Sort by class</option>
+        </select>
+        <select
+          value={order}
+          onChange={(e) => {
+            setOrder(e.target.value as 'asc' | 'desc');
+            setPage(1);
+          }}
+          className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
+        >
+          <option value="desc">Descending</option>
+          <option value="asc">Ascending</option>
+        </select>
+      </div>
       {loading && <p className="mt-4 text-muted">Loading...</p>}
       {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
 

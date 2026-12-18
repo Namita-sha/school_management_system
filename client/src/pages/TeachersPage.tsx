@@ -19,6 +19,8 @@ export default function TeachersPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState('createdAt');
+  const [order, setOrder] = useState<'asc' | 'desc'>('desc');
   const [showForm, setShowForm] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [actionError, setActionError] = useState('');
@@ -34,6 +36,8 @@ export default function TeachersPage() {
           page,
           limit: PAGE_SIZE,
           search,
+          sort: sortBy,
+          order,
           removed: view === 'removed',
         });
         setTeachers(result.data);
@@ -46,7 +50,7 @@ export default function TeachersPage() {
       }
     };
     load();
-  }, [page, search, reloadKey, view]); // runs again when any of these change
+    }, [page, search, sortBy, order, reloadKey, view]); // runs again when any of these change
 
   const switchView = (next: View) => {
     setView(next);
@@ -169,6 +173,32 @@ export default function TeachersPage() {
         placeholder="Search by name, employee ID or department"
         className="mt-4 w-full max-w-md rounded-lg border border-line bg-white px-3 py-2 text-sm"
       />
+      <div className="mt-3 flex flex-wrap gap-3">
+        <select
+          value={sortBy}
+          onChange={(e) => {
+            setSortBy(e.target.value);
+            setPage(1);
+          }}
+          className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
+        >
+          <option value="createdAt">Sort by newest</option>
+          <option value="name">Sort by name</option>
+          <option value="employeeId">Sort by employee ID</option>
+          <option value="department">Sort by department</option>
+        </select>
+        <select
+          value={order}
+          onChange={(e) => {
+            setOrder(e.target.value as 'asc' | 'desc');
+            setPage(1);
+          }}
+          className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
+        >
+          <option value="desc">Descending</option>
+          <option value="asc">Ascending</option>
+        </select>
+      </div>
 
       {loading && <p className="mt-4 text-muted">Loading...</p>}
       {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
