@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
-import { getClasses } from '../services/studentApi';
-import { getRoster, getSubjectsForClass } from '../services/attendanceApi';
+import { getRoster } from '../services/attendanceApi';
+import { getMySubjects } from '../services/teacherPortalApi';
 import { getSubjectMarks, saveMarks } from '../services/marksApi';
-import type { RosterStudent, SubjectOption } from '../types/attendance';
-import type { SchoolClass } from '../types/schoolClass';
-
+import type { RosterStudent } from '../types/attendance';
+import type { MySubject } from '../types/teacherPortal';
+import useQueryState from '../hooks/useQueryState';
 
 const examOptions = ['Unit Test 1', 'Unit Test 2', 'Mid Term', 'Final Exam'];
 
 export default function EnterMarksPage() {
-  const [classes, setClasses] = useState<SchoolClass[]>([]);
-  const [subjects, setSubjects] = useState<SubjectOption[]>([]);
-  const [classId, setClassId] = useState('');
-  const [subjectId, setSubjectId] = useState('');
-  const [examName, setExamName] = useState('');
+  const { get, set } = useQueryState();
+  const highlightId = get('student');
+  const classId = get('class');
+  const subjectId = get('subject');
+  const examName = get('exam');
+
+  const [mySubjects, setMySubjects] = useState<MySubject[]>([]);
   const [maxMarks, setMaxMarks] = useState('50');
 
   const [students, setStudents] = useState<RosterStudent[]>([]);
@@ -26,20 +28,29 @@ export default function EnterMarksPage() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
+  // only the classes of this teacher's own subjects
+  const classes = Array.from(
+    new Map(
+      mySubjects.flatMap((s) => (s.schoolClass ? [[s.schoolClass._id, s.schoolClass] as const] : []))
+    ).values()
+  ).sort((a, b) => a.grade - b.grade);
+
+  // only this teacher's subjects in the chosen class
+  const subjects = mySubjects.filter((s) => s.schoolClass?._id === classId);
+
   useEffect(() => {
-    const loadClasses = async () => {
+    const loadSubjects = async () => {
       try {
-        setClasses(await getClasses());
+        setMySubjects(await getMySubjects());
       } catch {
-        setError('Could not load classes');
+        setError('Could not load your subjects');
       }
     };
-    loadClasses();
+    loadSubjects();
   }, []);
 
   useEffect(() => {
     if (!classId) {
-      setSubjects([]);
       setStudents([]);
       return;
     }
@@ -48,12 +59,8 @@ export default function EnterMarksPage() {
       setLoading(true);
       setError('');
       try {
-        const [subjectList, roster] = await Promise.all([
-          getSubjectsForClass(classId),
-          getRoster(classId),
-        ]);
+        const roster = await getRoster(classId);
         if (cancelled) return;
-        setSubjects(subjectList);
         setStudents(roster);
         setMarks({});
       } catch {
@@ -98,8 +105,7 @@ export default function EnterMarksPage() {
   }, [subjectId, examName, students]);
 
   const handleClassChange = (value: string) => {
-    setClassId(value);
-    setSubjectId('');
+    set({ class: value, subject: '', student: '' });
     setMessage('');
   };
 
@@ -155,7 +161,7 @@ export default function EnterMarksPage() {
 
         <select
           value={subjectId}
-          onChange={(e) => setSubjectId(e.target.value)}
+          onChange={(e) => set({ subject: e.target.value })}
           disabled={!classId}
           className={`${inputClass} disabled:opacity-50`}
         >
@@ -167,7 +173,7 @@ export default function EnterMarksPage() {
           ))}
         </select>
 
-          <select value={examName} onChange={(e) => setExamName(e.target.value)} className={inputClass}>
+        <select value={examName} onChange={(e) => set({ exam: e.target.value })} className={inputClass}>
           <option value="">Select exam</option>
           {examOptions.map((name) => (
             <option key={name} value={name}>
@@ -216,7 +222,10 @@ export default function EnterMarksPage() {
               </thead>
               <tbody>
                 {students.map((s) => (
-                  <tr key={s._id} className="border-t border-line">
+                  <tr
+                    key={s._id}
+                    className={`border-t border-line ${s._id === highlightId ? 'bg-yellow-50' : ''}`}
+                  >
                     <td className="px-4 py-3">{s.admissionNumber}</td>
                     <td className="px-4 py-3">{s.name}</td>
                     <td className="px-4 py-3">

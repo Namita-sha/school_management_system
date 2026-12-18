@@ -8,7 +8,10 @@ import { getStudentAttendance } from '../../services/attendanceReportApi';
 import type { RosterStudent } from '../../types/attendance';
 import type { DayStatus, StudentAttendance } from '../../types/attendanceReport';
 import { currentMonth, monthRange } from '../../utils/dates';
+import useQueryState from '../../hooks/useQueryState';
 import StatCards from './StatCards';
+
+const MONTH_RE = /^\d{4}-\d{2}$/;
 
 const selectClass =
   'rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-sky-main';
@@ -22,11 +25,24 @@ const errorText = (err: unknown) =>
   isAxiosError(err) ? (err.response?.data?.message ?? 'Something went wrong') : 'Something went wrong';
 
 export default function StudentView({ fixedClasses }: { fixedClasses?: ClassChoice[] }) {
+  const { get, set } = useQueryState();
+  const useUrl = !fixedClasses; // embedded copies keep local state so they don't fight the host page's address
+
   const [classes, setClasses] = useState<ClassChoice[]>(fixedClasses ?? []);
-  const [classId, setClassId] = useState(fixedClasses?.length === 1 ? fixedClasses[0]._id : '');
+  const [localClass, setLocalClass] = useState(fixedClasses?.length === 1 ? fixedClasses[0]._id : '');
+  const [localStudent, setLocalStudent] = useState('');
+  const [localMonth, setLocalMonth] = useState(currentMonth());
+
+  const monthParam = get('month');
+  const classId = useUrl ? get('class') : localClass;
+  const studentId = useUrl ? get('student') : localStudent;
+  const month = useUrl ? (MONTH_RE.test(monthParam) ? monthParam : currentMonth()) : localMonth;
+
+  const setStudentId = (value: string) => (useUrl ? set({ student: value }) : setLocalStudent(value));
+  const setMonth = (value: string) =>
+    useUrl ? set({ month: value === currentMonth() ? '' : value }) : setLocalMonth(value);
+
   const [roster, setRoster] = useState<RosterStudent[]>([]);
-  const [studentId, setStudentId] = useState('');
-  const [month, setMonth] = useState(currentMonth());
   const [holidays, setHolidays] = useState<Record<string, string>>({});
   const [data, setData] = useState<StudentAttendance | null>(null);
   const [loading, setLoading] = useState(false);
@@ -34,7 +50,7 @@ export default function StudentView({ fixedClasses }: { fixedClasses?: ClassChoi
 
   const year = Number(month.slice(0, 4));
 
-    useEffect(() => {
+  useEffect(() => {
     if (fixedClasses) return;
     let cancelled = false;
     getClasses()
@@ -101,8 +117,12 @@ export default function StudentView({ fixedClasses }: { fixedClasses?: ClassChoi
   }, [studentId, month]);
 
   const handleClassChange = (value: string) => {
-    setClassId(value);
-    setStudentId('');
+    if (useUrl) {
+      set({ class: value, student: '' }); 
+    } else {
+      setLocalClass(value);
+      setLocalStudent('');
+    }
     setData(null);
   };
 

@@ -3,6 +3,7 @@ import { isAxiosError } from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { addHoliday, deleteHoliday, getHolidays, updateHoliday } from '../services/holidayApi';
 import type { Holiday, HolidayForm } from '../types/holiday';
+import useQueryState from '../hooks/useQueryState';
 
 const emptyForm: HolidayForm = { title: '', date: '', description: '' };
 const thisYear = new Date().getFullYear();
@@ -27,7 +28,9 @@ export default function HolidaysPage() {
   const { user } = useAuth();
   const canEdit = user?.role === 'principal';
 
-  const [year, setYear] = useState(thisYear);
+  const { get, set } = useQueryState();
+const yearParam = Number(get('year'));
+const year = years.includes(yearParam) ? yearParam : thisYear;
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [form, setForm] = useState<HolidayForm>(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -118,7 +121,7 @@ export default function HolidaysPage() {
         <h1 className="font-display text-2xl text-sky-deep">Holidays</h1>
         <select
           value={year}
-          onChange={(e) => setYear(Number(e.target.value))}
+          onChange={(e) => set({ year: Number(e.target.value) === thisYear ? '' : e.target.value })}
           className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
         >
           {years.map((y) => (

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import useQueryState from '../hooks/useQueryState';
 import DayTab from '../components/teacherAttendance/DayTab';
 import MarkTab from '../components/teacherAttendance/MarkTab';
 import TeacherTab from '../components/teacherAttendance/TeacherTab';
@@ -12,7 +12,9 @@ const TABS = [
 type TabKey = (typeof TABS)[number]['key'];
 
 export default function TeacherAttendancePage() {
-  const [tab, setTab] = useState<TabKey>('mark');
+ const { get, set } = useQueryState();
+const tabParam = get('tab');
+const tab: TabKey = TABS.some((t) => t.key === tabParam) ? (tabParam as TabKey) : 'mark';
 
   return (
     <div>
@@ -22,7 +24,7 @@ export default function TeacherAttendancePage() {
         {TABS.map((t) => (
           <button
             key={t.key}
-            onClick={() => setTab(t.key)}
+            onClick={() => set({ tab: t.key, date: '', teacher: '', month: '' })}
             className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
               tab === t.key
                 ? 'border-sky-main text-sky-deep'

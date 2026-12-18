@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { submitAdmission } from '../services/admissionApi';
+import useDocumentTitle from '../hooks/useDocumentTitle';
 
 const emptyForm = {
   studentName: '',
@@ -23,7 +24,7 @@ export default function AdmissionFormPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-
+  useDocumentTitle('Apply for admission');
   const handleChange = (
     e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
   ) => {

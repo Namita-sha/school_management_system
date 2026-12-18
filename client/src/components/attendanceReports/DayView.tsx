@@ -3,7 +3,10 @@ import { isAxiosError } from 'axios';
 import { getDaySummary } from '../../services/attendanceReportApi';
 import type { DaySummary } from '../../types/attendanceReport';
 import { todayString } from '../../utils/dates';
+import useQueryState from '../../hooks/useQueryState';
 import StatCards from './StatCards';
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const errorText = (err: unknown) =>
   isAxiosError(err) ? (err.response?.data?.message ?? 'Something went wrong') : 'Something went wrong';
@@ -18,7 +21,13 @@ const formatDate = (iso: string) =>
   });
 
 export default function DayView({ pickDate }: { pickDate: boolean }) {
-  const [date, setDate] = useState(todayString());
+  const { get, set } = useQueryState();
+
+  // only the date-wise tab keeps its date in the address; Overview always shows today
+  const dateParam = get('date');
+  const date = pickDate && DATE_RE.test(dateParam) ? dateParam : todayString();
+  const setDate = (value: string) => set({ date: value === todayString() ? '' : value });
+
   const [data, setData] = useState<DaySummary | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');

@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import {Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import {Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { useAuth } from '../context/AuthContext';
 import type { Role } from '../types/auth';
+import { safeReturnPath } from '../utils/returnPath';
+import useDocumentTitle from '../hooks/useDocumentTitle';
 
 const portals: Record<Role, { title: string; uidLabel: string }> = { //type meaning object with exactly one entry per role
   student: { title: 'Student Login', uidLabel: 'Student UID' },
@@ -14,29 +16,37 @@ export default function LoginPage() {
   const { portal } = useParams();
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const [uid, setUid] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-
+  useDocumentTitle(
+  portal && portal in portals ? portals[portal as Role].title : 'Login'
+ );
   if (!portal || !(portal in portals)) return <Navigate to="/" replace />;
-  const role = portal as Role; //portal as Role tells TypeScript I checked it, trust me
+  const role = portal as Role; 
   const config = portals[role];
 
-  const handleSubmit = async (e: FormEvent) => {
+    const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     setSubmitting(true);
     try {
       const user = await login(uid, password, role);
-      navigate(user.mustChangePassword ? '/change-password' : `/${user.role}`, { replace: true });
+      navigate(
+        user.mustChangePassword
+          ? '/change-password'
+          : safeReturnPath(searchParams.get('next'), user.role),
+        { replace: true }
+      );
     } catch (err) {
       setError(
         isAxiosError(err) ? (err.response?.data?.message ?? 'Something went wrong') : 'Something went wrong'
       );
     } finally {
-      setSubmitting(false);//re-enables teh btn
+      setSubmitting(false); 
     }
   };
 

@@ -5,6 +5,7 @@ import StatusBadge from '../components/StatusBadge';
 import IconButton from '../components/IconButton';
 import { getAdmissions, approveAdmission, rejectAdmission } from '../services/admissionApi';
 import type { AdmissionRequest, AdmissionStatus, ApprovedStudent } from '../types/admission';
+import useQueryState from '../hooks/useQueryState';
 
 const PAGE_SIZE = 10;
 
@@ -54,17 +55,23 @@ interface Credentials {
 }
 
 export default function AdmissionsPage() {
+  const { get, set } = useQueryState();
+
+  const statusParam = get('status');
+  const status: AdmissionStatus = TABS.some((t) => t.value === statusParam)
+    ? (statusParam as AdmissionStatus)
+    : 'pending';
+  const classFilter = get('class');
+  const search = get('q');
+  const sortBy = get('sort', 'createdAt');
+  const order: 'asc' | 'desc' = get('order') === 'asc' ? 'asc' : 'desc';
+  const page = Math.max(1, Number(get('page')) || 1);
+
   const [requests, setRequests] = useState<AdmissionRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<AdmissionStatus>('pending');
-  const [classFilter, setClassFilter] = useState('');
-  const [sortBy, setSortBy] = useState('createdAt');
-  const [order, setOrder] = useState<'asc' | 'desc'>('desc');
   const [reloadKey, setReloadKey] = useState(0);
   const [actionError, setActionError] = useState('');
   const [busyId, setBusyId] = useState('');
@@ -94,12 +101,12 @@ export default function AdmissionsPage() {
       }
     };
     load();
-    }, [page, search, status, classFilter, sortBy, order, reloadKey]);
+  }, [page, search, status, classFilter, sortBy, order, reloadKey]);
+
+  const goToPage = (n: number) => set({ page: n <= 1 ? '' : String(n) });
 
   const switchStatus = (next: AdmissionStatus) => {
-    setStatus(next);
-    setPage(1);
-    setSearch('');
+    set({ status: next === 'pending' ? '' : next, page: '', q: '' });
     setActionError('');
   };
 
@@ -177,20 +184,14 @@ export default function AdmissionsPage() {
       <input
         type="text"
         value={search}
-        onChange={(e) => {
-          setSearch(e.target.value);
-          setPage(1);
-        }}
+        onChange={(e) => set({ q: e.target.value, page: '' })}
         placeholder="Search by student name"
         className="mt-4 w-full max-w-md rounded-lg border border-line bg-white px-3 py-2 text-sm"
       />
       <div className="mt-3 flex flex-wrap gap-3">
         <select
           value={classFilter}
-          onChange={(e) => {
-            setClassFilter(e.target.value);
-            setPage(1);
-          }}
+          onChange={(e) => set({ class: e.target.value, page: '' })}
           className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
         >
           <option value="">All classes</option>
@@ -202,10 +203,7 @@ export default function AdmissionsPage() {
         </select>
         <select
           value={sortBy}
-          onChange={(e) => {
-            setSortBy(e.target.value);
-            setPage(1);
-          }}
+          onChange={(e) => set({ sort: e.target.value === 'createdAt' ? '' : e.target.value, page: '' })}
           className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
         >
           <option value="createdAt">Sort by applied date</option>
@@ -214,10 +212,7 @@ export default function AdmissionsPage() {
         </select>
         <select
           value={order}
-          onChange={(e) => {
-            setOrder(e.target.value as 'asc' | 'desc');
-            setPage(1);
-          }}
+          onChange={(e) => set({ order: e.target.value === 'desc' ? '' : e.target.value, page: '' })}
           className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
         >
           <option value="desc">Descending</option>
@@ -297,7 +292,7 @@ export default function AdmissionsPage() {
             <span>{total} requests</span>
             <div className="flex items-center gap-3">
               <button
-                onClick={() => setPage(page - 1)}
+                onClick={() => goToPage(page - 1)}
                 disabled={page <= 1}
                 className="rounded-lg border border-line bg-white px-3 py-1.5 disabled:opacity-40"
               >
@@ -307,7 +302,7 @@ export default function AdmissionsPage() {
                 Page {page} of {totalPages}
               </span>
               <button
-                onClick={() => setPage(page + 1)}
+                onClick={() => goToPage(page + 1)}
                 disabled={page >= totalPages}
                 className="rounded-lg border border-line bg-white px-3 py-1.5 disabled:opacity-40"
               >

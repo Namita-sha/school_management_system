@@ -2,9 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import AttendanceCalendar from '../components/AttendanceCalendar';
 import { getHolidays } from '../services/holidayApi';
 import { currentMonth, monthLabel } from '../utils/dates';
+import useQueryState from '../hooks/useQueryState';
 
 export default function HolidayCalendarPage() {
-  const [month, setMonth] = useState(currentMonth());
+const { get, set } = useQueryState();
+const monthParam = get('month');
+const month = /^\d{4}-\d{2}$/.test(monthParam) ? monthParam : currentMonth();
+const setMonth = (value: string) => set({ month: value === currentMonth() ? '' : value });
   const [list, setList] = useState<{ date: string; title: string }[]>([]);
   const [error, setError] = useState('');
 

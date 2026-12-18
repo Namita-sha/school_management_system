@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import StatusBadge from '../components/StatusBadge';
 import { getMyAttendance } from '../services/attendanceApi';
 import type { AttendanceStatus, MyAttendance } from '../types/attendance';
+import useQueryState from '../hooks/useQueryState';
 
 const statusTone: Record<AttendanceStatus, 'green' | 'red' | 'amber'> = {
   present: 'green',
@@ -22,8 +23,11 @@ const formatDate = (value: string) => {
 
 export default function MyAttendancePage() {
   const [data, setData] = useState<MyAttendance | null>(null);
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const { get, set } = useQueryState();
+  const from = get('from');
+  const to = get('to');
+  const setFrom = (v: string) => set({ from: v });
+  const setTo = (v: string) => set({ to: v });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -61,12 +65,12 @@ export default function MyAttendancePage() {
 
   const cards = summary
     ? [
-        { label: 'Total', value: String(summary.total) },
-        { label: 'Present', value: String(summary.present) },
-        { label: 'Absent', value: String(summary.absent) },
-        { label: 'Late', value: String(summary.late) },
-        { label: 'Attendance', value: percent === null ? '-' : `${percent}%` },
-      ]
+      { label: 'Total', value: String(summary.total) },
+      { label: 'Present', value: String(summary.present) },
+      { label: 'Absent', value: String(summary.absent) },
+      { label: 'Late', value: String(summary.late) },
+      { label: 'Attendance', value: percent === null ? '-' : `${percent}%` },
+    ]
     : [];
 
   return (
@@ -95,8 +99,7 @@ export default function MyAttendancePage() {
         {(from || to) && (
           <button
             onClick={() => {
-              setFrom('');
-              setTo('');
+              set({ from: '', to: '' });
             }}
             className="rounded-lg border border-line bg-white px-3 py-2 hover:bg-page"
           >

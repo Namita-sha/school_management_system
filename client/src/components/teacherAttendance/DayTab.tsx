@@ -6,7 +6,9 @@ import { getTeacherDay } from '../../services/teacherAttendanceApi';
 import type { DayStatus } from '../../types/attendanceReport';
 import type { TeacherDaySheet } from '../../types/teacherAttendance';
 import { todayString } from '../../utils/dates';
+import useQueryState from '../../hooks/useQueryState';
 
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const statusTone: Record<DayStatus, 'green' | 'red' | 'amber'> = {
   present: 'green',
   absent: 'red',
@@ -23,7 +25,10 @@ const errorText = (err: unknown) =>
   isAxiosError(err) ? (err.response?.data?.message ?? 'Something went wrong') : 'Something went wrong';
 
 export default function DayTab() {
-  const [date, setDate] = useState(todayString());
+const { get, set } = useQueryState();
+const dateParam = get('date');
+const date = DATE_RE.test(dateParam) ? dateParam : todayString();
+const setDate = (value: string) => set({ date: value === todayString() ? '' : value });
   const [data, setData] = useState<TeacherDaySheet | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');

@@ -7,12 +7,16 @@ import { getMyTeacherAttendance } from '../services/teacherAttendanceApi';
 import type { DayStatus } from '../types/attendanceReport';
 import type { TeacherAttendanceData } from '../types/teacherAttendance';
 import { currentMonth, monthRange } from '../utils/dates';
+import useQueryState from '../hooks/useQueryState';
 
 const errorText = (err: unknown) =>
   isAxiosError(err) ? (err.response?.data?.message ?? 'Something went wrong') : 'Something went wrong';
 
 export default function MyTeacherAttendancePage() {
-  const [month, setMonth] = useState(currentMonth());
+  const { get, set } = useQueryState();
+  const monthParam = get('month');
+  const month = /^\d{4}-\d{2}$/.test(monthParam) ? monthParam : currentMonth();
+  const setMonth = (value: string) => set({ month: value === currentMonth() ? '' : value });
   const [holidays, setHolidays] = useState<Record<string, string>>({});
   const [data, setData] = useState<TeacherAttendanceData | null>(null);
   const [loading, setLoading] = useState(false);

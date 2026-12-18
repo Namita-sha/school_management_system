@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import useDocumentTitle from '../hooks/useDocumentTitle';
 
 export default function ChangePasswordPage() {
   const { logout } = useAuth();
@@ -42,7 +43,7 @@ export default function ChangePasswordPage() {
   };
 
   const inputClass = 'w-full rounded-md border border-sky-bright/40 bg-white/40 px-3 py-2 outline-none focus:border-sky-main';
-
+  useDocumentTitle('Change password');
   return (
         <div className="relative flex min-h-screen items-center justify-center overflow-hidden p-4">
       <img src="/images/login.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />

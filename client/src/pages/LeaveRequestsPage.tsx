@@ -5,6 +5,7 @@ import type { Leave, LeaveStatus } from '../types/leave';
 import { useAuth } from '../context/AuthContext';
 import { getClasses } from '../services/studentApi';
 import { getMyClasses } from '../services/teacherPortalApi';
+import useQueryState from '../hooks/useQueryState';
 
 const badgeClass: Record<LeaveStatus, string> = {
   pending: 'bg-yellow-100 text-yellow-800',
@@ -30,15 +31,23 @@ const applicantLabel = (l: Leave) => {
 };
 
 export default function LeaveRequestsPage() {
-  const [status, setStatus] = useState<LeaveStatus | ''>('pending');
+  const { get, set } = useQueryState();
+  const statusParam = get('status');
+  const status: LeaveStatus | '' =
+    statusParam === 'all'
+      ? ''
+      : statusParam === 'approved' || statusParam === 'rejected'
+        ? statusParam
+        : 'pending';
+  const classId = get('class');
+
   const [leaves, setLeaves] = useState<Leave[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
-    const { user } = useAuth();
-  const [classId, setClassId] = useState('');
+  const { user } = useAuth();
   const [classOptions, setClassOptions] = useState<{ _id: string; grade: number }[]>([]);
 
   useEffect(() => {
@@ -97,10 +106,10 @@ export default function LeaveRequestsPage() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl text-sky-deep">Leave requests</h1>
-                <div className="flex gap-3">
+        <div className="flex gap-3">
           <select
             value={classId}
-            onChange={(e) => setClassId(e.target.value)}
+            onChange={(e) => set({ class: e.target.value })}
             className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
           >
             <option value="">All classes</option>
@@ -110,18 +119,22 @@ export default function LeaveRequestsPage() {
               </option>
             ))}
           </select>
-    
-        <select
-          value={status}
-          onChange={(e) => setStatus(e.target.value as LeaveStatus | '')}
-          className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
-        >
-          <option value="pending">Pending</option>
-          <option value="approved">Approved</option>
-          <option value="rejected">Rejected</option>
-          <option value="">All</option>
-        </select>
-      </div>
+
+          <select
+            value={status}
+            onChange={(e) =>
+              set({
+                status: e.target.value === 'pending' ? '' : e.target.value === '' ? 'all' : e.target.value,
+              })
+            }
+            className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
+          >
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+            <option value="">All</option>
+          </select>
+        </div>
       </div>
 
       {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}

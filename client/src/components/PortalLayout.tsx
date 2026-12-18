@@ -1,7 +1,10 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { BookOpen, Calendar, CalendarCheck, CalendarDays, ClipboardList,CalendarRange,FileText, GraduationCap, LayoutDashboard, ListChecks, Users, Plane, Trophy,School,UserCheck  } from 'lucide-react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { BookOpen, Calendar, CalendarCheck, CalendarDays, ClipboardList, CalendarRange, FileText, GraduationCap, LayoutDashboard, ListChecks, Users, Plane, Trophy, School, UserCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import type { Role } from '../types/auth';
+import ErrorBoundary from './ErrorBoundary';
+import useDocumentTitle from '../hooks/useDocumentTitle';
+import { Suspense } from 'react';
 
 const menus: Record<Role, { to: string; label: string; icon: typeof LayoutDashboard }[]> = {
   principal: [{ to: '/principal', label: 'Dashboard', icon: LayoutDashboard },
@@ -52,7 +55,12 @@ const roleLabel: Record<Role, string> = {
 export default function PortalLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-
+  const location = useLocation();
+  const current = user
+    ? (menus[user.role].find((m) => m.to === location.pathname) ??
+      menus[user.role].find((m) => m.to !== `/${user.role}` && location.pathname.startsWith(`${m.to}/`)))
+    : undefined;
+  useDocumentTitle(current && user ? `${current.label} - ${roleLabel[user.role]}` : undefined);
   if (!user) return null;
 
   const handleLogout = () => {
@@ -84,10 +92,10 @@ export default function PortalLayout() {
             <NavLink
               key={to}
               to={to}
-              end
+              end={to === `/${user.role}`}
               className={({ isActive }) =>
                 `flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors ${isActive
-                                    ? 'border-sky-bright text-white'
+                  ? 'border-sky-bright text-white'
                   : 'border-transparent text-white/70 hover:text-white'
                 }`
               }
@@ -100,7 +108,11 @@ export default function PortalLayout() {
       </header>
 
       <main className="mx-auto max-w-7xl p-6">
-        <Outlet />
+        <ErrorBoundary resetKey={location.pathname}>
+          <Suspense fallback={<p className="text-muted">Loading...</p>}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </main>
     </div>
   );

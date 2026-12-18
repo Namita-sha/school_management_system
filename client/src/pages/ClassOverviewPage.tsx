@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
+import { useNavigate, useParams } from 'react-router-dom';
 import StatCards from '../components/attendanceReports/StatCards';
 import { getClassDetail, getClassOverview, setClassTeacher } from '../services/classOverviewApi';
 import type { ClassDetail, ClassOverview } from '../types/classOverview';
@@ -12,7 +13,8 @@ const errorText = (err: unknown) =>
 
 export default function ClassOverviewPage() {
   const [overview, setOverview] = useState<ClassOverview | null>(null);
-  const [selectedId, setSelectedId] = useState('');
+  const { grade } = useParams();
+  const navigate = useNavigate();
   const [detail, setDetail] = useState<ClassDetail | null>(null);
   const [teacherChoice, setTeacherChoice] = useState('');
 
@@ -21,14 +23,16 @@ export default function ClassOverviewPage() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
-
+  const selectedId = overview?.classes.find((c) => String(c.grade) === grade)?._id ?? '';
   useEffect(() => {
     let cancelled = false;
     getClassOverview()
       .then((data) => {
         if (cancelled) return;
         setOverview(data);
-        setSelectedId((prev) => prev || data.classes[0]?._id || '');
+        if (!data.classes.some((c) => String(c.grade) === grade)) {
+  navigate(`/principal/classes/${data.classes[0]?.grade}`, { replace: true });
+}
       })
       .catch(() => {
         if (!cancelled) setError('Could not load classes');
@@ -60,11 +64,11 @@ export default function ClassOverviewPage() {
     };
   }, [selectedId, reloadKey]);
 
-  const handleSelect = (id: string) => {
-    setMessage('');
-    setError('');
-    setSelectedId(id);
-  };
+  const handleSelect = (gradeValue: number | string) => {
+  setMessage('');
+  setError('');
+  navigate(`/principal/classes/${gradeValue}`);
+};
 
   const handleSave = async () => {
     setSaving(true);
@@ -80,7 +84,6 @@ export default function ClassOverviewPage() {
       setSaving(false);
     }
   };
-
   const shown = detail && detail._id === selectedId ? detail : null;
 
   return (
@@ -91,7 +94,7 @@ export default function ClassOverviewPage() {
         {overview?.classes.map((c) => (
           <button
             key={c._id}
-            onClick={() => handleSelect(c._id)}
+            onClick={() => handleSelect(c.grade)}
             className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
               selectedId === c._id
                 ? 'border-sky-main text-sky-deep'
