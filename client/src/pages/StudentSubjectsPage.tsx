@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getMyClassSubjects, type MyClassSubjects } from '../services/studentPortalApi';
 import Pager from '../components/Pager';
+import useQueryState from '../hooks/useQueryState';
 
 const PAGE_SIZE = 10;
 const inputClass =
@@ -10,10 +11,14 @@ export default function StudentSubjectsPage() {
   const [data, setData] = useState<MyClassSubjects | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-    const [search, setSearch] = useState('');
-  const [sortBy, setSortBy] = useState<'name' | 'code' | 'teacher'>('name');
-  const [order, setOrder] = useState<'asc' | 'desc'>('asc');
-  const [page, setPage] = useState(1);
+  const { get, set } = useQueryState();
+const search = get('q');
+const sortParam = get('sort');
+const sortBy: 'name' | 'code' | 'teacher' =
+sortParam === 'code' || sortParam === 'teacher' ? sortParam : 'name';
+const order: 'asc' | 'desc' = get('order') === 'desc' ? 'desc' : 'asc';
+const page = Math.max(1, Number(get('page')) || 1);
+const setPage = (n: number) => set({ page: n <= 1 ? '' : String(n) });
 
   useEffect(() => {
     let cancelled = false;
@@ -59,19 +64,16 @@ export default function StudentSubjectsPage() {
             <div className="mt-4 flex flex-wrap gap-3">
         <input
           value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
+          onChange={(e) => set({ q: e.target.value, page: '' })}
           placeholder="Search subject, code or teacher"
           className={`${inputClass} w-full sm:w-64`}
         />
-        <select value={sortBy} onChange={(e) => setSortBy(e.target.value as 'name' | 'code' | 'teacher')} className={inputClass}>
+        <select value={sortBy} onChange={(e) => set({ sort: e.target.value === 'name' ? '' : e.target.value, page: '' })}>
           <option value="name">Sort by name</option>
           <option value="code">Sort by code</option>
           <option value="teacher">Sort by teacher</option>
         </select>
-        <select value={order} onChange={(e) => setOrder(e.target.value as 'asc' | 'desc')} className={inputClass}>
+        <select value={order} onChange={(e) => set({ order: e.target.value === 'asc' ? '' : e.target.value, page: '' })}>
           <option value="asc">Ascending</option>
           <option value="desc">Descending</option>
         </select>

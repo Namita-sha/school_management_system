@@ -18,6 +18,7 @@ import {
   restoreStudent,
   permanentDeleteStudent,
 } from "../services/studentApi";
+import useQueryState from "../hooks/useQueryState";
 import type { Student } from "../types/student";
 import type { SchoolClass } from "../types/schoolClass";
 
@@ -26,19 +27,26 @@ const PAGE_SIZE = 10;
 type View = "active" | "removed";
 
 export default function StudentsPage() {
+  const { get, set } = useQueryState();
+
+  const view: View = get("view") === "removed" ? "removed" : "active";
+  const page = Math.max(1, Number(get("page")) || 1);
+  const search = get("q");
+  const classFilter = get("class");
+  const editId = get("edit");
+
   const [students, setStudents] = useState<Student[]>([]);
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
-  const [search, setSearch] = useState("");
-  const [classFilter, setClassFilter] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const [actionError, setActionError] = useState("");
-  const [editingStudent, setEditingStudent] = useState<Student | null>(null);
-  const [view, setView] = useState<View>("active");
+
+  // the form is built from the loaded list, so it reopens after a refresh once the list arrives
+  const editingStudent =
+    view === "active" && editId ? (students.find((s) => s._id === editId) ?? null) : null;
 
   useEffect(() => {
     const loadClasses = async () => {
@@ -75,12 +83,15 @@ export default function StudentsPage() {
     load();
   }, [page, search, classFilter, reloadKey, view]);
 
+  // an edit link to a student who is not on this page (or no longer exists) is dropped
+  useEffect(() => {
+    if (!loading && editId && !students.some((s) => s._id === editId)) set({ edit: "" });
+  }, [loading, editId, students]);
+
+  const goToPage = (n: number) => set({ page: n <= 1 ? "" : String(n) });
+
   const switchView = (next: View) => {
-    setView(next);
-    setPage(1);
-    setSearch("");
-    setClassFilter("");
-    setEditingStudent(null);
+    set({ view: next === "removed" ? "removed" : "", page: "", q: "", class: "", edit: "" });
     setActionError("");
   };
 
@@ -99,7 +110,7 @@ export default function StudentsPage() {
     setActionError("");
     try {
       await removeStudent(student._id);
-      setEditingStudent(null);
+      set({ edit: "" });
       setReloadKey(reloadKey + 1);
     } catch {
       setActionError("Could not remove student");
@@ -144,16 +155,10 @@ export default function StudentsPage() {
       <h1 className="font-serif text-2xl text-brand">Students</h1>
 
       <div className="mt-4 flex border-b border-line">
-        <button
-          onClick={() => switchView("active")}
-          className={tabClass("active")}
-        >
+        <button onClick={() => switchView("active")} className={tabClass("active")}>
           Active
         </button>
-        <button
-          onClick={() => switchView("removed")}
-          className={tabClass("removed")}
-        >
+        <button onClick={() => switchView("removed")} className={tabClass("removed")}>
           Removed
         </button>
       </div>
@@ -162,9 +167,9 @@ export default function StudentsPage() {
         <EditStudentForm
           key={editingStudent._id}
           student={editingStudent}
-          onCancel={() => setEditingStudent(null)}
+          onCancel={() => set({ edit: "" })}
           onSaved={() => {
-            setEditingStudent(null);
+            set({ edit: "" });
             setReloadKey(reloadKey + 1);
           }}
         />
@@ -174,19 +179,13 @@ export default function StudentsPage() {
         <input
           type="text"
           value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
+          onChange={(e) => set({ q: e.target.value, page: "" })}
           placeholder="Search by name or admission number"
           className="w-full max-w-md rounded-lg border border-line bg-white px-3 py-2 text-sm"
         />
         <select
           value={classFilter}
-          onChange={(e) => {
-            setClassFilter(e.target.value);
-            setPage(1);
-          }}
+          onChange={(e) => set({ class: e.target.value, page: "" })}
           className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
         >
           <option value="">All classes</option>
@@ -199,16 +198,12 @@ export default function StudentsPage() {
       </div>
 
       {loading && <p className="mt-4 text-muted">Loading...</p>}
-      {error && (
-        <p className="mt-4 rounded-lg bg-red-50 p-3 text-red-700">{error}</p>
-      )}
+      {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
 
       {!loading && !error && (
         <>
           {actionError && (
-            <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
-              {actionError}
-            </p>
+            <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{actionError}</p>
           )}
 
           <div className="mt-4 overflow-x-auto rounded-lg border border-line bg-white">
@@ -264,7 +259,7 @@ export default function StudentsPage() {
                             <IconButton
                               icon={<FiEdit2 />}
                               label="Edit"
-                              onClick={() => setEditingStudent(s)}
+                              onClick={() => set({ edit: s._id })}
                             />
                             <IconButton
                               icon={s.user.isActive ? <FiPause /> : <FiPlay />}
@@ -290,9 +285,7 @@ export default function StudentsPage() {
 
           {students.length === 0 && (
             <p className="mt-4 text-muted">
-              {view === "removed"
-                ? "No removed students."
-                : "No students found."}
+              {view === "removed" ? "No removed students." : "No students found."}
             </p>
           )}
 
@@ -300,7 +293,7 @@ export default function StudentsPage() {
             <span>{total} students</span>
             <div className="flex items-center gap-3">
               <button
-                onClick={() => setPage(page - 1)}
+                onClick={() => goToPage(page - 1)}
                 disabled={page <= 1}
                 className="rounded-lg border border-line bg-white px-3 py-1.5 disabled:opacity-40"
               >
@@ -310,7 +303,7 @@ export default function StudentsPage() {
                 Page {page} of {totalPages}
               </span>
               <button
-                onClick={() => setPage(page + 1)}
+                onClick={() => goToPage(page + 1)}
                 disabled={page >= totalPages}
                 className="rounded-lg border border-line bg-white px-3 py-1.5 disabled:opacity-40"
               >

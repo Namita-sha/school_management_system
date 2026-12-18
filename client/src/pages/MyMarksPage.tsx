@@ -2,16 +2,21 @@ import { useEffect, useMemo, useState } from 'react';
 import { getMyMarks } from '../services/marksApi';
 import type { MyMarks } from '../types/marks';
 import Pager from '../components/Pager';
+import useQueryState from '../hooks/useQueryState';
 
 const PAGE_SIZE = 10;
 const selectClass = 'rounded-lg border border-line bg-white px-3 py-2 text-sm';
 
 export default function MyMarksPage() {
   const [data, setData] = useState<MyMarks | null>(null);
-  const [exam, setExam] = useState('');
-  const [subject, setSubject] = useState('');
-  const [sortBy, setSortBy] = useState<'subject' | 'exam' | 'high' | 'low'>('subject');
-  const [page, setPage] = useState(1);
+  const { get, set } = useQueryState();
+const exam = get('exam');
+const subject = get('subject');
+const sortParam = get('sort');
+const sortBy: 'subject' | 'exam' | 'high' | 'low' =
+  sortParam === 'exam' || sortParam === 'high' || sortParam === 'low' ? sortParam : 'subject';
+const page = Math.max(1, Number(get('page')) || 1);
+const setPage = (n: number) => set({ page: n <= 1 ? '' : String(n) });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -75,10 +80,7 @@ export default function MyMarksPage() {
       {data && !error && (
         <>
           <div className="mt-4 flex flex-wrap gap-3">
-            <select value={exam} onChange={(e) => {
-                setExam(e.target.value);
-                setPage(1);
-              }} className={selectClass}>
+            <select value={exam} onChange={(e) => set({ exam: e.target.value, page: '' })} className={selectClass}>
               <option value="">All exams</option>
               {exams.map((name) => (
                 <option key={name} value={name}>
@@ -86,10 +88,7 @@ export default function MyMarksPage() {
                 </option>
               ))}
             </select>
-            <select value={subject} onChange={(e) => {
-                setSubject(e.target.value);
-                setPage(1);
-              }} className={selectClass}>
+            <select value={subject} onChange={(e) => set({ subject: e.target.value, page: '' })} className={selectClass}>
               <option value="">All subjects</option>
               {subjects.map(([id, name]) => (
                 <option key={id} value={id}>
@@ -99,7 +98,7 @@ export default function MyMarksPage() {
             </select>
                         <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as 'subject' | 'exam' | 'high' | 'low')}
+              onChange={(e) => set({ sort: e.target.value === 'subject' ? '' : e.target.value, page: '' })}
               className={selectClass}
             >
               <option value="subject">Sort by subject</option>

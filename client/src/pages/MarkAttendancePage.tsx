@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isAxiosError } from 'axios';
 import { getClasses } from '../services/studentApi';
 import {
   getRoster,
@@ -140,8 +141,10 @@ export default function MarkAttendancePage() {
       });
       setAlreadyMarked(true);
       setMessage('Attendance saved');
-    } catch {
-      setError('Could not save attendance');
+        } catch (err) {
+      setError(
+        isAxiosError(err) ? (err.response?.data?.message ?? 'Could not save attendance') : 'Could not save attendance'
+      );
     } finally {
       setSaving(false);
     }

@@ -4,6 +4,7 @@ import ExamResultsPage from './ExamResultsPage';
 import { getMyClasses } from '../services/teacherPortalApi';
 import type { MyClassesResponse } from '../types/teacherPortal';
 import StudentView from '../components/attendanceReports/StudentView';
+import useQueryState from '../hooks/useQueryState';
 
 const TABS = [
   { key: 'attendance', label: 'Attendance' },
@@ -15,7 +16,9 @@ type TabKey = (typeof TABS)[number]['key'];
 
 export default function MyClassPage() {
   const [data, setData] = useState<MyClassesResponse | null>(null);
-  const [tab, setTab] = useState<TabKey>('attendance');
+  const { get, set } = useQueryState();
+  const tabParam = get('tab');
+  const tab: TabKey = TABS.some((t) => t.key === tabParam) ? (tabParam as TabKey) : 'attendance';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -57,10 +60,9 @@ export default function MyClassPage() {
             {TABS.map((t) => (
               <button
                 key={t.key}
-                onClick={() => setTab(t.key)}
-                className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
-                  tab === t.key ? 'border-sky-main text-sky-deep' : 'border-transparent text-muted hover:text-sky-deep'
-                }`}
+                onClick={() => set({ tab: t.key })}
+                className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors ${tab === t.key ? 'border-sky-main text-sky-deep' : 'border-transparent text-muted hover:text-sky-deep'
+                  }`}
               >
                 {t.label}
               </button>

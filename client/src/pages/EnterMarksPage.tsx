@@ -5,16 +5,19 @@ import { getRoster, getSubjectsForClass } from '../services/attendanceApi';
 import { getSubjectMarks, saveMarks } from '../services/marksApi';
 import type { RosterStudent, SubjectOption } from '../types/attendance';
 import type { SchoolClass } from '../types/schoolClass';
-
+import useQueryState from '../hooks/useQueryState';
 
 const examOptions = ['Unit Test 1', 'Unit Test 2', 'Mid Term', 'Final Exam'];
 
 export default function EnterMarksPage() {
+  const { get, set } = useQueryState();
+  const highlightId = get('student');
+  const classId = get('class');
+  const subjectId = get('subject');
+  const examName = get('exam');
+
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [subjects, setSubjects] = useState<SubjectOption[]>([]);
-  const [classId, setClassId] = useState('');
-  const [subjectId, setSubjectId] = useState('');
-  const [examName, setExamName] = useState('');
   const [maxMarks, setMaxMarks] = useState('50');
 
   const [students, setStudents] = useState<RosterStudent[]>([]);
@@ -98,8 +101,7 @@ export default function EnterMarksPage() {
   }, [subjectId, examName, students]);
 
   const handleClassChange = (value: string) => {
-    setClassId(value);
-    setSubjectId('');
+    set({ class: value, subject: '', student: '' });
     setMessage('');
   };
 
@@ -155,7 +157,7 @@ export default function EnterMarksPage() {
 
         <select
           value={subjectId}
-          onChange={(e) => setSubjectId(e.target.value)}
+          onChange={(e) => set({ subject: e.target.value })}
           disabled={!classId}
           className={`${inputClass} disabled:opacity-50`}
         >
@@ -167,7 +169,7 @@ export default function EnterMarksPage() {
           ))}
         </select>
 
-          <select value={examName} onChange={(e) => setExamName(e.target.value)} className={inputClass}>
+        <select value={examName} onChange={(e) => set({ exam: e.target.value })} className={inputClass}>
           <option value="">Select exam</option>
           {examOptions.map((name) => (
             <option key={name} value={name}>
@@ -216,7 +218,10 @@ export default function EnterMarksPage() {
               </thead>
               <tbody>
                 {students.map((s) => (
-                  <tr key={s._id} className="border-t border-line">
+                  <tr
+                    key={s._id}
+                    className={`border-t border-line ${s._id === highlightId ? 'bg-yellow-50' : ''}`}
+                  >
                     <td className="px-4 py-3">{s.admissionNumber}</td>
                     <td className="px-4 py-3">{s.name}</td>
                     <td className="px-4 py-3">

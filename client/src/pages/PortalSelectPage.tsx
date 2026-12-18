@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import useDocumentTitle from '../hooks/useDocumentTitle';
 
 const portals = [
   {
@@ -22,6 +23,7 @@ const portals = [
 ];
 
 export default function PortalSelectPage() {
+useDocumentTitle('Choose portal');
   return (
         <div className="relative overflow-hidden">
         <img src="/images/login.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />

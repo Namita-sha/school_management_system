@@ -77,7 +77,7 @@ export const saveMarks = async (input: SaveMarksInput) => {
 };
 
 export const getMarksByStudent = async (studentId: string) => {
-  if (!mongoose.isValidObjectId(studentId) || !(await Student.exists({ _id: studentId }))) {
+  if (!mongoose.isObjectIdOrHexString(studentId) || !(await Student.exists({ _id: studentId }))) {
     throw new ApiError(404, 'Student not found');
   }
 
@@ -266,7 +266,7 @@ interface MarkActor {
 }
 
 const loadOwnedMark = async (id: string, actor: MarkActor) => {
-  if (!mongoose.isValidObjectId(id)) throw new ApiError(404, 'Marks entry not found');
+  if (!mongoose.isObjectIdOrHexString(id)) throw new ApiError(404, 'Marks entry not found');
   const mark = await Mark.findById(id);
   if (!mark) throw new ApiError(404, 'Marks entry not found');
   if (actor.role === 'teacher' && mark.markedBy.toString() !== actor.userId) {

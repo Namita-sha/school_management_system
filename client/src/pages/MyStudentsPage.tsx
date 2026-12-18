@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { getMyStudents } from '../services/teacherPortalApi';
 import type { MyStudent } from '../types/teacherPortal';
 import Pager from '../components/Pager';
 
 const PAGE_SIZE = 10;
+
 export default function MyStudentsPage() {
   const [students, setStudents] = useState<MyStudent[]>([]);
   const [search, setSearch] = useState('');
@@ -30,7 +32,7 @@ export default function MyStudentsPage() {
     };
   }, []);
 
-    const filtered = useMemo(() => {
+  const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = students.filter(
       (s) =>
@@ -65,7 +67,7 @@ export default function MyStudentsPage() {
         placeholder="Search name, admission no. or guardian"
         className="mt-4 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-sky-main sm:w-80"
       />
-        <div className="mt-3 flex flex-wrap gap-3">
+      <div className="mt-3 flex flex-wrap gap-3">
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as 'name' | 'admission')}
@@ -100,6 +102,7 @@ export default function MyStudentsPage() {
                 <th className="px-4 py-3">Class</th>
                 <th className="px-4 py-3">Guardian</th>
                 <th className="px-4 py-3">Phone</th>
+                <th className="px-4 py-3">Marks</th>
               </tr>
             </thead>
             <tbody>
@@ -110,13 +113,25 @@ export default function MyStudentsPage() {
                   <td className="whitespace-nowrap px-4 py-3">{s.schoolClass ? `Class ${s.schoolClass.grade}` : '-'}</td>
                   <td className="px-4 py-3">{s.guardianName}</td>
                   <td className="whitespace-nowrap px-4 py-3">{s.phone}</td>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    {s.schoolClass ? (
+                      <Link
+                        to={`/teacher/marks?class=${s.schoolClass._id}&student=${s._id}`}
+                        className="text-sky-main hover:text-sky-deep"
+                      >
+                        Enter marks
+                      </Link>
+                    ) : (
+                      '-'
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-    <Pager page={safePage} pageCount={pageCount} total={filtered.length} label="students" onPage={setPage} />
+      <Pager page={safePage} pageCount={pageCount} total={filtered.length} label="students" onPage={setPage} />
     </div>
   );
 }

@@ -7,7 +7,9 @@ import { getTeacherAttendance, getTeacherRoster } from '../../services/teacherAt
 import type { DayStatus } from '../../types/attendanceReport';
 import type { TeacherAttendanceData, TeacherOption } from '../../types/teacherAttendance';
 import { currentMonth, monthRange } from '../../utils/dates';
+import useQueryState from '../../hooks/useQueryState';
 
+const MONTH_RE = /^\d{4}-\d{2}$/;
 const selectClass =
   'rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-sky-main';
 
@@ -16,8 +18,11 @@ const errorText = (err: unknown) =>
 
 export default function TeacherTab() {
   const [teachers, setTeachers] = useState<TeacherOption[]>([]);
-  const [teacherId, setTeacherId] = useState('');
-  const [month, setMonth] = useState(currentMonth());
+  const { get, set } = useQueryState();
+  const teacherId = get('teacher');
+  const monthParam = get('month');
+  const month = MONTH_RE.test(monthParam) ? monthParam : currentMonth();
+  const setMonth = (value: string) => set({ month: value === currentMonth() ? '' : value });
   const [holidays, setHolidays] = useState<Record<string, string>>({});
   const [data, setData] = useState<TeacherAttendanceData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -92,7 +97,7 @@ export default function TeacherTab() {
         <select
           value={teacherId}
           onChange={(e) => {
-            setTeacherId(e.target.value);
+            set({ teacher: e.target.value });
             setData(null);
           }}
           className={selectClass}
@@ -118,7 +123,7 @@ export default function TeacherTab() {
               { label: 'Present', value: String(summary.present) },
               { label: 'Absent', value: String(summary.absent) },
               { label: 'Late', value: String(summary.late) },
-                            { label: 'Attendance', value: summary.total > 0 ? `${summary.percentage}%` : '-' },
+              { label: 'Attendance', value: summary.total > 0 ? `${summary.percentage}%` : '-' },
             ]}
           />
           <div className="mt-6 max-w-2xl">

@@ -5,6 +5,7 @@ import { getMySubjects } from '../services/teacherPortalApi';
 import type { ReportMark } from '../types/marksReport';
 import type { MySubject } from '../types/teacherPortal';
 import Pager from '../components/Pager';
+import useQueryState from '../hooks/useQueryState';
 
 const PAGE_SIZE = 10;
 const selectClass =
@@ -14,13 +15,18 @@ const errorText = (err: unknown) =>
   isAxiosError(err) ? (err.response?.data?.message ?? 'Something went wrong') : 'Something went wrong';
 
 export default function TeacherMarksListPage() {
+  const { get, set } = useQueryState();
+  const subject = get('subject');
+  const examName = get('exam');
+  const search = get('q');
+  const sortParam = get('sort');
+  const sortBy: 'newest' | 'high' | 'low' | 'name' =
+    sortParam === 'high' || sortParam === 'low' || sortParam === 'name' ? sortParam : 'newest';
+  const page = Math.max(1, Number(get('page')) || 1);
+  const setPage = (n: number) => set({ page: n <= 1 ? '' : String(n) });
+
   const [subjects, setSubjects] = useState<MySubject[]>([]);
   const [exams, setExams] = useState<string[]>([]);
-  const [subject, setSubject] = useState('');
-  const [examName, setExamName] = useState('');
-  const [search, setSearch] = useState('');
-  const [sortBy, setSortBy] = useState<'newest' | 'high' | 'low' | 'name'>('newest');
-  const [page, setPage] = useState(1);
   const [marks, setMarks] = useState<ReportMark[]>([]);
 
   const [editingId, setEditingId] = useState('');
@@ -133,10 +139,7 @@ export default function TeacherMarksListPage() {
       <div className="mt-4 flex flex-wrap gap-3">
         <select
           value={subject}
-          onChange={(e) => {
-            setSubject(e.target.value);
-            setPage(1);
-          }}
+          onChange={(e) => set({ subject: e.target.value, page: '' })}
           className={selectClass}
         >
           <option value="">All my subjects</option>
@@ -148,10 +151,7 @@ export default function TeacherMarksListPage() {
         </select>
         <select
           value={examName}
-          onChange={(e) => {
-            setExamName(e.target.value);
-            setPage(1);
-          }}
+          onChange={(e) => set({ exam: e.target.value, page: '' })}
           className={selectClass}
         >
           <option value="">All exams</option>
@@ -163,16 +163,13 @@ export default function TeacherMarksListPage() {
         </select>
         <input
           value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
+          onChange={(e) => set({ q: e.target.value, page: '' })}
           placeholder="Search student or admission no."
           className={`${selectClass} w-full sm:w-64`}
         />
         <select
           value={sortBy}
-          onChange={(e) => setSortBy(e.target.value as 'newest' | 'high' | 'low' | 'name')}
+          onChange={(e) => set({ sort: e.target.value === 'newest' ? '' : e.target.value, page: '' })}
           className={selectClass}
         >
           <option value="newest">Newest first</option>

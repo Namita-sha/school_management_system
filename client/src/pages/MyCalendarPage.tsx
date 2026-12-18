@@ -4,12 +4,16 @@ import StatCards from '../components/attendanceReports/StatCards';
 import { getMyAttendance } from '../services/attendanceApi';
 import { getHolidays } from '../services/holidayApi';
 import type { DayStatus } from '../types/attendanceReport';
+import useQueryState from '../hooks/useQueryState';
 import { currentMonth, monthRange } from '../utils/dates';
 
 const SEVERITY: Record<DayStatus, number> = { present: 0, late: 1, absent: 2 };
 
 export default function MyCalendarPage() {
-  const [month, setMonth] = useState(currentMonth());
+  const { get, set } = useQueryState();
+const monthParam = get('month');
+const month = /^\d{4}-\d{2}$/.test(monthParam) ? monthParam : currentMonth();
+const setMonth = (value: string) => set({ month: value === currentMonth() ? '' : value });
   const [days, setDays] = useState<{ date: string; status: DayStatus; subject: unknown }[]>([]);
   const [holidays, setHolidays] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);

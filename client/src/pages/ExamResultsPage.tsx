@@ -3,6 +3,7 @@ import { isAxiosError } from 'axios';
 import { getClasses } from '../services/studentApi';
 import { getClassResults, getExamNames } from '../services/marksReportApi';
 import type { ClassResults } from '../types/marksReport';
+import useQueryState from '../hooks/useQueryState';
 
 const selectClass =
   'rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-sky-main';
@@ -14,13 +15,20 @@ interface ClassChoice {
   _id: string;
   grade: number | string;
 }
-
 export default function ExamResultsPage({ fixedClasses }: { fixedClasses?: ClassChoice[] }) {
+  const { get, set } = useQueryState();
+  const useUrl = !fixedClasses; // embedded copies keep local state so they don't fight the host page's address
+
   const [classes, setClasses] = useState<ClassChoice[]>(fixedClasses ?? []);
   const [exams, setExams] = useState<string[]>([]);
-  const [classId, setClassId] = useState(fixedClasses?.length === 1 ? fixedClasses[0]._id : '');
-  const [examName, setExamName] = useState('');
+  const [localClass, setLocalClass] = useState(fixedClasses?.length === 1 ? fixedClasses[0]._id : '');
+  const [localExam, setLocalExam] = useState('');
   const [results, setResults] = useState<ClassResults | null>(null);
+
+  const classId = useUrl ? get('class') : localClass;
+  const examName = useUrl ? get('exam') : localExam;
+  const setClassId = (value: string) => (useUrl ? set({ class: value }) : setLocalClass(value));
+  const setExamName = (value: string) => (useUrl ? set({ exam: value }) : setLocalExam(value));
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');

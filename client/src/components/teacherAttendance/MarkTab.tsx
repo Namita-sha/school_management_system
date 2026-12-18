@@ -5,7 +5,9 @@ import { getTeacherDay, saveTeacherAttendance } from '../../services/teacherAtte
 import type { DayStatus } from '../../types/attendanceReport';
 import type { TeacherDayRow } from '../../types/teacherAttendance';
 import { todayString } from '../../utils/dates';
+import useQueryState from '../../hooks/useQueryState';
 
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const STATUS_OPTIONS: { value: DayStatus; label: string; active: string }[] = [
   { value: 'present', label: 'Present', active: 'border-green-600 bg-green-600 text-white' },
   { value: 'absent', label: 'Absent', active: 'border-red-600 bg-red-600 text-white' },
@@ -16,7 +18,10 @@ const errorText = (err: unknown) =>
   isAxiosError(err) ? (err.response?.data?.message ?? 'Something went wrong') : 'Something went wrong';
 
 export default function MarkTab() {
-  const [date, setDate] = useState(todayString());
+  const { get, set } = useQueryState();
+  const dateParam = get('date');
+  const date = DATE_RE.test(dateParam) ? dateParam : todayString();
+  const setDate = (value: string) => set({ date: value === todayString() ? '' : value });
   const [teachers, setTeachers] = useState<TeacherDayRow[]>([]);
   const [statuses, setStatuses] = useState<Record<string, DayStatus>>({});
   const [alreadyMarked, setAlreadyMarked] = useState(false);
@@ -177,11 +182,10 @@ export default function MarkTab() {
                           <button
                             key={o.value}
                             onClick={() => setStatus(t._id, o.value)}
-                            className={`rounded-lg border px-3 py-1 text-xs ${
-                              statuses[t._id] === o.value
+                            className={`rounded-lg border px-3 py-1 text-xs ${statuses[t._id] === o.value
                                 ? o.active
                                 : 'border-line bg-white text-muted hover:bg-page'
-                            }`}
+                              }`}
                           >
                             {o.label}
                           </button>

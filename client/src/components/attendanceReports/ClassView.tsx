@@ -4,9 +4,11 @@ import { getClasses } from '../../services/studentApi';
 import { getClassReport } from '../../services/attendanceReportApi';
 import type { ClassReport } from '../../types/attendanceReport';
 import { currentMonth, monthLabel, monthRange } from '../../utils/dates';
+import useQueryState from '../../hooks/useQueryState';
 import StatCards from './StatCards';
 
 const LOW = 75;
+const MONTH_RE = /^\d{4}-\d{2}$/;
 
 const selectClass =
   'rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-sky-main';
@@ -20,10 +22,25 @@ interface ClassChoice {
 }
 
 export default function ClassView({ fixedClasses }: { fixedClasses?: ClassChoice[] }) {
+  const { get, set } = useQueryState();
+  const useUrl = !fixedClasses;
+
   const [classes, setClasses] = useState<ClassChoice[]>(fixedClasses ?? []);
-  const [classId, setClassId] = useState(fixedClasses?.length === 1 ? fixedClasses[0]._id : '');
-  const [month, setMonth] = useState(currentMonth());
-  const [lowOnly, setLowOnly] = useState(false);
+  const [localClass, setLocalClass] = useState(fixedClasses?.length === 1 ? fixedClasses[0]._id : '');
+  const [localMonth, setLocalMonth] = useState(currentMonth());
+  const [localLow, setLocalLow] = useState(false);
+
+  const monthParam = get('month');
+  const classId = useUrl ? get('class') : localClass;
+  const month = useUrl ? (MONTH_RE.test(monthParam) ? monthParam : currentMonth()) : localMonth;
+  const lowOnly = useUrl ? get('low') === '1' : localLow;
+
+  const setClassId = (value: string) => (useUrl ? set({ class: value }) : setLocalClass(value));
+  const setMonth = (value: string) =>
+    useUrl ? set({ month: value === currentMonth() ? '' : value }) : setLocalMonth(value);
+  const setLowOnly = (value: boolean) =>
+    useUrl ? set({ low: value ? '1' : '' }) : setLocalLow(value);
+
   const [report, setReport] = useState<ClassReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');

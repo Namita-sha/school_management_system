@@ -3,29 +3,39 @@ import { FiEdit2, FiPause, FiPlay, FiTrash2, FiRotateCcw, FiXCircle } from 'reac
 import StatusBadge from '../components/StatusBadge';
 import IconButton from '../components/IconButton';
 import { getTeachers, setTeacherActive, removeTeacher, restoreTeacher, permanentDeleteTeacher } from '../services/teacherApi';
-import type { Teacher } from '../types/teacher';
 import AddTeacherForm from '../components/AddTeacherForm';
 import EditTeacherForm from '../components/EditTeacherForm';
+import useQueryState from '../hooks/useQueryState';
+import type { Teacher } from '../types/teacher';
 
 const PAGE_SIZE = 10; // one place to change how many rows per page
+const SORTS = ['createdAt', 'name', 'employeeId', 'department'];
 
 type View = 'active' | 'removed';
 
 export default function TeachersPage() {
+  const { get, set } = useQueryState();
+
+  const view: View = get('view') === 'removed' ? 'removed' : 'active';
+  const page = Math.max(1, Number(get('page')) || 1);
+  const search = get('q');
+  const sortParam = get('sort');
+  const sortBy = SORTS.includes(sortParam) ? sortParam : 'createdAt';
+  const order: 'asc' | 'desc' = get('order') === 'asc' ? 'asc' : 'desc';
+  const showForm = get('add') === '1';
+  const editId = get('edit');
+
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
-  const [search, setSearch] = useState('');
-  const [sortBy, setSortBy] = useState('createdAt');
-  const [order, setOrder] = useState<'asc' | 'desc'>('desc');
-  const [showForm, setShowForm] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [actionError, setActionError] = useState('');
-  const [editingTeacher, setEditingTeacher] = useState<Teacher | null>(null);
-  const [view, setView] = useState<View>('active');
+
+  // the form is built from the loaded list, so it reopens after a refresh once the list arrives
+  const editingTeacher =
+    view === 'active' && editId ? (teachers.find((t) => t._id === editId) ?? null) : null;
 
   useEffect(() => {
     const load = async () => {
@@ -50,14 +60,16 @@ export default function TeachersPage() {
       }
     };
     load();
-    }, [page, search, sortBy, order, reloadKey, view]); // runs again when any of these change
+  }, [page, search, sortBy, order, reloadKey, view]);
+
+  useEffect(() => {
+    if (!loading && editId && !teachers.some((t) => t._id === editId)) set({ edit: '' });
+  }, [loading, editId, teachers]);
+
+  const goToPage = (n: number) => set({ page: n <= 1 ? '' : String(n) });
 
   const switchView = (next: View) => {
-    setView(next);
-    setPage(1);
-    setSearch('');
-    setShowForm(false);
-    setEditingTeacher(null);
+    set({ view: next === 'removed' ? 'removed' : '', page: '', q: '', add: '', edit: '' });
     setActionError('');
   };
 
@@ -76,7 +88,7 @@ export default function TeachersPage() {
     setActionError('');
     try {
       await removeTeacher(teacher._id);
-      setEditingTeacher(null);
+      set({ edit: '' });
       setReloadKey(reloadKey + 1);
     } catch {
       setActionError('Could not remove teacher');
@@ -110,7 +122,8 @@ export default function TeachersPage() {
   };
 
   const tabClass = (tab: View) =>
-    `border-b-2 px-4 py-2 text-sm ${view === tab ? 'border-accent font-medium text-brand' : 'border-transparent text-muted'
+    `border-b-2 px-4 py-2 text-sm ${
+      view === tab ? 'border-accent font-medium text-brand' : 'border-transparent text-muted'
     }`;
 
   return (
@@ -119,10 +132,7 @@ export default function TeachersPage() {
         <h1 className="font-serif text-2xl text-brand">Teachers</h1>
         {view === 'active' && (
           <button
-            onClick={() => {
-              setEditingTeacher(null);
-              setShowForm(true);
-            }}
+            onClick={() => set({ add: '1', edit: '' })}
             className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-brand-dark"
           >
             Add Teacher
@@ -139,13 +149,11 @@ export default function TeachersPage() {
         </button>
       </div>
 
-      {showForm && (
+      {showForm && view === 'active' && (
         <AddTeacherForm
-          onCancel={() => setShowForm(false)}
+          onCancel={() => set({ add: '' })}
           onSaved={() => {
-            setShowForm(false);
-            setSearch('');
-            setPage(1);
+            set({ add: '', q: '', page: '' });
             setReloadKey(reloadKey + 1);
           }}
         />
@@ -155,9 +163,9 @@ export default function TeachersPage() {
         <EditTeacherForm
           key={editingTeacher._id}
           teacher={editingTeacher}
-          onCancel={() => setEditingTeacher(null)}
+          onCancel={() => set({ edit: '' })}
           onSaved={() => {
-            setEditingTeacher(null);
+            set({ edit: '' });
             setReloadKey(reloadKey + 1);
           }}
         />
@@ -166,20 +174,14 @@ export default function TeachersPage() {
       <input
         type="text"
         value={search}
-        onChange={(e) => {
-          setSearch(e.target.value);
-          setPage(1);
-        }}
+        onChange={(e) => set({ q: e.target.value, page: '' })}
         placeholder="Search by name, employee ID or department"
         className="mt-4 w-full max-w-md rounded-lg border border-line bg-white px-3 py-2 text-sm"
       />
       <div className="mt-3 flex flex-wrap gap-3">
         <select
           value={sortBy}
-          onChange={(e) => {
-            setSortBy(e.target.value);
-            setPage(1);
-          }}
+          onChange={(e) => set({ sort: e.target.value === 'createdAt' ? '' : e.target.value, page: '' })}
           className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
         >
           <option value="createdAt">Sort by newest</option>
@@ -189,10 +191,7 @@ export default function TeachersPage() {
         </select>
         <select
           value={order}
-          onChange={(e) => {
-            setOrder(e.target.value as 'asc' | 'desc');
-            setPage(1);
-          }}
+          onChange={(e) => set({ order: e.target.value === 'desc' ? '' : e.target.value, page: '' })}
           className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
         >
           <option value="desc">Descending</option>
@@ -260,10 +259,7 @@ export default function TeachersPage() {
                             <IconButton
                               icon={<FiEdit2 />}
                               label="Edit"
-                              onClick={() => {
-                                setShowForm(false);
-                                setEditingTeacher(t);
-                              }}
+                              onClick={() => set({ edit: t._id, add: '' })}
                             />
                             <IconButton
                               icon={t.user.isActive ? <FiPause /> : <FiPlay />}
@@ -298,7 +294,7 @@ export default function TeachersPage() {
             <span>{total} teachers</span>
             <div className="flex items-center gap-3">
               <button
-                onClick={() => setPage(page - 1)}
+                onClick={() => goToPage(page - 1)}
                 disabled={page <= 1}
                 className="rounded-lg border border-line bg-white px-3 py-1.5 disabled:opacity-40"
               >
@@ -308,7 +304,7 @@ export default function TeachersPage() {
                 Page {page} of {totalPages}
               </span>
               <button
-                onClick={() => setPage(page + 1)}
+                onClick={() => goToPage(page + 1)}
                 disabled={page >= totalPages}
                 className="rounded-lg border border-line bg-white px-3 py-1.5 disabled:opacity-40"
               >
@@ -317,8 +313,7 @@ export default function TeachersPage() {
             </div>
           </div>
         </>
-      )
-      }
-    </div >
+      )}
+    </div>
   );
 }

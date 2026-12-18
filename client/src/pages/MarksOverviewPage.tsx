@@ -6,12 +6,21 @@ import { deleteMarkEntry, getAllMarks, getExamNames, updateMarkEntry } from '../
 import type { MarksFilters, ReportMark } from '../types/marksReport';
 import type { SchoolClass } from '../types/schoolClass';
 import type { Subject, TeacherOption } from '../types/subject';
+import useQueryState from '../hooks/useQueryState';
 
 const PAGE_SIZE = 10;
 const PASS_PERCENT = 40;
-const emptyFilters: MarksFilters = { schoolClass: '', subject: '', examName: '', teacher: '' };
 
 type SortKey = 'newest' | 'high' | 'low' | 'name';
+type FilterKey = 'schoolClass' | 'subject' | 'examName' | 'teacher';
+
+const SORT_KEYS: SortKey[] = ['newest', 'high', 'low', 'name'];
+const filterParam: Record<FilterKey, string> = {
+  schoolClass: 'class',
+  subject: 'subject',
+  examName: 'exam',
+  teacher: 'teacher',
+};
 
 const selectClass =
   'rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-sky-main';
@@ -23,10 +32,22 @@ const errorText = (err: unknown) =>
   isAxiosError(err) ? (err.response?.data?.message ?? 'Something went wrong') : 'Something went wrong';
 
 export default function MarksOverviewPage() {
-  const [filters, setFilters] = useState<MarksFilters>(emptyFilters);
-  const [search, setSearch] = useState('');
-  const [sortBy, setSortBy] = useState<SortKey>('newest');
-  const [page, setPage] = useState(1);
+  const { get, set } = useQueryState();
+
+  const schoolClass = get('class');
+  const subject = get('subject');
+  const examName = get('exam');
+  const teacher = get('teacher');
+  const search = get('q');
+  const sortParam = get('sort');
+  const sortBy: SortKey = SORT_KEYS.includes(sortParam as SortKey) ? (sortParam as SortKey) : 'newest';
+  const page = Math.max(1, Number(get('page')) || 1);
+
+  // must stay the same object between renders unless a value changes, or the load effect would loop
+  const filters = useMemo<MarksFilters>(
+    () => ({ schoolClass, subject, examName, teacher }),
+    [schoolClass, subject, examName, teacher]
+  );
 
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
@@ -81,20 +102,16 @@ export default function MarksOverviewPage() {
     };
   }, [filters, reloadKey]);
 
-  const changeFilter = (key: keyof MarksFilters, value: string) => {
-    setPage(1);
-    setFilters((prev) => {
-      const next = { ...prev, [key]: value };
-      if (key === 'schoolClass') next.subject = ''; // old subject may belong to another class
-      return next;
-    });
+  const goToPage = (n: number) => set({ page: n <= 1 ? '' : String(n) });
+
+  const changeFilter = (key: FilterKey, value: string) => {
+    const changes: Record<string, string> = { [filterParam[key]]: value, page: '' };
+    if (key === 'schoolClass') changes.subject = ''; // old subject may belong to another class
+    set(changes);
   };
 
   const resetAll = () => {
-    setFilters(emptyFilters);
-    setSearch('');
-    setSortBy('newest');
-    setPage(1);
+    set({ class: '', subject: '', exam: '', teacher: '', q: '', sort: '', page: '' });
   };
 
   const startEdit = (m: ReportMark) => {
@@ -208,14 +225,15 @@ export default function MarksOverviewPage() {
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <input
           value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
+          onChange={(e) => set({ q: e.target.value, page: '' })}
           placeholder="Search student or admission no."
           className={`${selectClass} w-full sm:w-72`}
         />
-        <select value={sortBy} onChange={(e) => setSortBy(e.target.value as SortKey)} className={selectClass}>
+        <select
+          value={sortBy}
+          onChange={(e) => set({ sort: e.target.value === 'newest' ? '' : e.target.value, page: '' })}
+          className={selectClass}
+        >
           <option value="newest">Newest first</option>
           <option value="high">Highest percentage</option>
           <option value="low">Lowest percentage</option>
@@ -326,7 +344,7 @@ export default function MarksOverviewPage() {
       {visible.length > PAGE_SIZE && (
         <div className="mt-4 flex items-center justify-between text-sm">
           <button
-            onClick={() => setPage(safePage - 1)}
+            onClick={() => goToPage(safePage - 1)}
             disabled={safePage <= 1}
             className="rounded-lg border border-line bg-white px-4 py-2 hover:bg-page disabled:opacity-50"
           >
@@ -336,7 +354,7 @@ export default function MarksOverviewPage() {
             Page {safePage} of {pageCount}
           </span>
           <button
-            onClick={() => setPage(safePage + 1)}
+            onClick={() => goToPage(safePage + 1)}
             disabled={safePage >= pageCount}
             className="rounded-lg border border-line bg-white px-4 py-2 hover:bg-page disabled:opacity-50"
           >
